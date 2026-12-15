@@ -77,3 +77,10 @@
 /* EBS episode links */
 .episode-action,.episode-pending{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:5px;font-size:15px;font-weight:700;line-height:1.4}
 .episode-action{color:#247b66;text-decoration:none}.episode-action:hover{text-decoration:underline}.episode-action:focus-visible{outline:2px solid #247b66;outline-offset:3px;border-radius:3px}.episode-action>span:first-child,.episode-pending>span{font-size:18px}.episode-action .episode-arrow{font-size:14px}.episode-pending{color:#73867a}
+
+/* Reading goal: the remaining time shrinks as the reader progresses. */
+.reading-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reading-gauge{height:10px;overflow:hidden;margin:10px 0 0;border-radius:999px;background:#dce9df}
+.reading-gauge span{display:block;width:100%;height:100%;border-radius:inherit;background:#328a68;transition:width .1s linear,background-color .2s}
+.reading-gauge.near-target span{background:#d89a38}
+.reading-gauge.urgent span{background:#d7604d}
