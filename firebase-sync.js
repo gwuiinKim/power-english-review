@@ -78,6 +78,7 @@ function setLessonStatus(status) {
 function clearLessons() {
   const lessons = window.POWER_ENGLISH_LESSONS;
   for (const key of Object.keys(lessons)) delete lessons[key];
+  for (const [date, info] of Object.entries(window.POWER_ENGLISH_CATALOG)) lessons[date] = {...info};
 }
 
 async function initializeSync() {
@@ -92,6 +93,7 @@ async function initializeSync() {
   const database = firestoreApi.getFirestore(app);
   let stopListening = null;
   let authGeneration = 0;
+  const pendingLessons = new Map();
 
   // Episode IDs are public; keep the bundled index if Firestore is unavailable.
   firestoreApi.onSnapshot(firestoreApi.doc(database, 'public', 'ebsEpisodes'), snapshot => {
@@ -107,6 +109,24 @@ async function initializeSync() {
     user: null,
     ready: false,
     savedSentences: [],
+    async loadLesson(date) {
+      if (!sync.user || !window.POWER_ENGLISH_CATALOG[date]) throw new Error('교재를 불러올 수 없어요.');
+      const existing = window.POWER_ENGLISH_LESSONS[date];
+      if (Array.isArray(existing?.items) && Array.isArray(existing?.practiceItems)) return existing;
+      if (pendingLessons.has(date)) return pendingLessons.get(date);
+      const generation = authGeneration;
+      const promise = (async () => {
+        const snapshot = await firestoreApi.getDoc(firestoreApi.doc(database, 'lessons', date));
+        if (generation !== authGeneration) throw new Error('로그인 상태가 변경되었어요.');
+        const lesson = snapshot.data();
+        if (!snapshot.exists() || !Array.isArray(lesson.items) || !Array.isArray(lesson.practiceItems)) throw new Error('교재 자료가 없거나 올바르지 않아요.');
+        window.POWER_ENGLISH_LESSONS[date] = {...lesson, ...window.POWER_ENGLISH_CATALOG[date]};
+        return window.POWER_ENGLISH_LESSONS[date];
+      })();
+      pendingLessons.set(date, promise);
+      try { return await promise; }
+      finally { if (pendingLessons.get(date) === promise) pendingLessons.delete(date); }
+    },
     async setSaved(id, saved) {
       if (!sync.user) throw new Error('로그인이 필요해요.');
       const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
@@ -163,6 +183,7 @@ async function initializeSync() {
 
   authApi.onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
+    pendingLessons.clear();
     clearLessons();
     setLessonStatus(user ? 'loading' : 'signin');
     if (stopListening) { stopListening(); stopListening = null; }
@@ -172,26 +193,11 @@ async function initializeSync() {
       showPanel('복습 횟수와 복습할 문장을 계정에 저장하려면 로그인하세요.', 'Google로 로그인', signIn);
       return;
     }
-    showPanel('교재와 기존 복습 기록을 불러오는 중이에요.');
-    try {
-      const snapshot = await firestoreApi.getDocs(firestoreApi.collection(database, 'lessons'));
-      if (generation !== authGeneration) return;
-      const loaded = {};
-      snapshot.forEach(doc => {
-        const lesson = doc.data();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(doc.id) && Array.isArray(lesson.items) && Array.isArray(lesson.practiceItems)) loaded[doc.id] = lesson;
-      });
-      if (!Object.keys(loaded).length) throw new Error('No lessons found');
-      Object.assign(window.POWER_ENGLISH_LESSONS, loaded);
-      setLessonStatus('ready');
-    } catch (error) {
-      if (generation !== authGeneration) return;
-      setLessonStatus(error.code === 'permission-denied' ? 'denied' : 'error');
-      showPanel(error.code === 'permission-denied' ? '이 계정에는 교재 자료 접근 권한이 없습니다.' : '교재 자료를 불러오지 못했어요. 새로고침해 주세요.', '연결 해제', () => authApi.signOut(auth));
-      return;
-    }
+    setLessonStatus('ready');
+    showPanel('기존 복습 기록을 불러오는 중이에요.');
     try {
       await importLocalCounts(user);
+      if (generation !== authGeneration) return;
       const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
       let savedOwner = null;
       try { savedOwner = localStorage.getItem('pe:savedOwnerUid'); } catch (_) {}

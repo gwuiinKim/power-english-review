@@ -67,6 +67,18 @@
     const date = activeTab === 'review' ? today : tomorrow;
     const lesson = lessons[date];
     const isReview = activeTab === 'review';
+    if (lesson && !Array.isArray(lesson.items)) {
+      const requestedTab = activeTab;
+      home.innerHTML = '<div class="lesson-card"><p class="lesson-desc">이 날짜의 교재를 불러오는 중이에요.</p></div>';
+      window.PE_SYNC.loadLesson(date).then(() => {
+        if (!state && activeTab === requestedTab && window.PE_LESSONS_STATUS === 'ready') renderHome();
+      }).catch(() => {
+        if (state || activeTab !== requestedTab || window.PE_LESSONS_STATUS !== 'ready') return;
+        home.innerHTML = '<div class="lesson-card"><p class="lesson-desc">교재를 불러오지 못했어요. 로그인 계정과 네트워크를 확인해 주세요.</p><button class="btn solo-action" id="retryLesson">다시 시도</button></div>';
+        document.getElementById('retryLesson').addEventListener('click', renderHome);
+      });
+      return;
+    }
     home.innerHTML = `<div class="lesson-card">
       <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
       <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
@@ -185,7 +197,7 @@
     home.innerHTML = `<div class="lesson-card history-card">
       <div class="lesson-head"><div><p class="kicker">PAST REVIEW</p><h2>과거 복습</h2></div><span class="badge">${scopeDates.length} DAYS</span></div>
       <p class="lesson-desc">날짜를 고르거나 랜덤 학습을 시작하세요. 표현 퀴즈부터 문장 완성까지 이어집니다.</p>
-      <button class="btn alt solo-action" id="savedSentencesButton">저장한 문장 보기 · ${savedEntries().length}개</button>
+      <button class="btn alt solo-action" id="savedSentencesButton">저장한 문장 보기 · ${new Set(savedIds()).size}개</button>
       <div class="history-scopes" role="group" aria-label="복습 기간">${Object.entries(scopeNames).map(([key,name]) => `<button class="history-scope ${historyScope === key ? 'active' : ''}" data-scope="${key}" aria-pressed="${historyScope === key}">${name}</button>`).join('')}</div>
       <button class="btn history-random" id="randomReview" ${scopeDates.length ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">이 기간에서 복습 횟수가 가장 적은 날짜를 골라요.</p>
       ${historyScope === 'previous' && previousMonths.length ? `<div class="history-step"><h3>이전 달 선택</h3><div class="history-options history-months">${previousMonths.map(month => `<button class="history-choice ${historyPreviousMonth === month ? 'active' : ''}" data-month="${month}" aria-pressed="${historyPreviousMonth === month}">${month.slice(0, 4)}년 ${Number(month.slice(5))}월</button>`).join('')}</div></div>` : ''}
@@ -216,7 +228,25 @@
     home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; renderHome(); document.querySelector('.history-detail')?.scrollIntoView({block:'start',behavior:'smooth'}); }));
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, historyDate)));
   }
-  function showSavedSentences() {
+  async function showSavedSentences() {
+    clearTimers();
+    const loading = {mode: 'loadingSaved', origin: 'saved', date: today};
+    state = loading;
+    document.body.classList.add('is-playing');
+    home.classList.add('hidden'); game.classList.remove('hidden');
+    game.innerHTML = '<div class="game-card"><p class="hint">저장한 문장을 불러오는 중이에요.</p><button class="btn alt solo-action" id="savedBackButton">과거 복습으로</button></div>';
+    document.getElementById('savedBackButton').addEventListener('click', showHome);
+    const dates = [...new Set(savedIds().map(id => id.slice(0, 10)))];
+    try {
+      await Promise.all(dates.map(date => window.PE_SYNC.loadLesson(date)));
+      if (state !== loading) return;
+    } catch (_) {
+      if (state !== loading) return;
+      game.innerHTML = '<div class="game-card"><p class="hint">저장한 문장을 불러오지 못했어요. 네트워크를 확인해 주세요.</p><button class="btn solo-action" id="retrySaved">다시 시도</button><button class="btn alt solo-action" id="savedBackButton">과거 복습으로</button></div>';
+      document.getElementById('retrySaved').addEventListener('click', showSavedSentences);
+      document.getElementById('savedBackButton').addEventListener('click', showHome);
+      return;
+    }
     const entries = savedEntries();
     clearTimers();
     state = {mode: 'savedList', origin: 'saved', date: entries[0]?.date || today};
@@ -345,8 +375,28 @@
     updateReading();
   }
 
-  function start(mode, date) {
+  async function start(mode, date) {
     if (!lessons[date]) return;
+    const origin = activeTab;
+    if (!Array.isArray(lessons[date].items)) {
+      clearTimers();
+      const loading = {mode: 'loadingLesson', origin, date};
+      state = loading;
+      document.body.classList.add('is-playing');
+      home.classList.add('hidden'); game.classList.remove('hidden');
+      game.innerHTML = '<div class="game-card"><p class="hint">이 날짜의 교재를 불러오는 중이에요.</p><button class="btn alt solo-action" id="backButton">나가기</button></div>';
+      document.getElementById('backButton').addEventListener('click', showHome);
+      try {
+        await window.PE_SYNC.loadLesson(date);
+        if (state !== loading) return;
+      } catch (_) {
+        if (state !== loading) return;
+        game.innerHTML = '<div class="game-card"><p class="hint">교재를 불러오지 못했어요. 로그인 계정과 네트워크를 확인해 주세요.</p><button class="btn solo-action" id="retryLesson">다시 시도</button><button class="btn alt solo-action" id="backButton">나가기</button></div>';
+        document.getElementById('retryLesson').addEventListener('click', () => start(mode, date));
+        document.getElementById('backButton').addEventListener('click', showHome);
+        return;
+      }
+    }
     clearTimers();
     state = { mode: mode === 'skim' ? 'flash' : mode === 'historyQuiz' || mode === 'reviewJourney' && activeTab === 'history' ? 'previewQuiz' : mode === 'reviewJourney' ? 'recall' : mode, origin: activeTab, date, index: 0, score: 0, locked: false, seconds: 10, quizAnswers: [], reviewSeconds: 30, practicePhase: 'compose', quizPhase: 'think', flashOnly: mode === 'skim', detailsFromQuiz: false, guidedReview: mode === 'reviewJourney' };
     document.body.classList.add('is-playing');
