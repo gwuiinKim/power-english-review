@@ -498,23 +498,7 @@
         if (groups[i + 1] && groups[i].language !== groups[i + 1].language) {
           const english = groups[i].language === 'en' ? groups[i] : groups[i + 1];
           const korean = groups[i].language === 'ko' ? groups[i] : groups[i + 1];
-          const turns = group => {
-            const result = [];
-            for (const line of group.lines) {
-              const speaker = line.match(/^([A-Z])\s*[:：]/i)?.[1]?.toUpperCase();
-              if (speaker) result.push({speaker, lines: [line]});
-              else if (result.length) result[result.length - 1].lines.push(line);
-              else return [];
-            }
-            return result;
-          };
-          const enTurns = turns(english);
-          const koTurns = turns(korean);
-          if (enTurns.length && enTurns.length === koTurns.length && enTurns.every((turn, index) => turn.speaker === koTurns[index].speaker)) {
-            enTurns.forEach((turn, index) => lines.push(...turn.lines, ...koTurns[index].lines));
-          } else {
-            lines.push(...english.lines, ...korean.lines);
-          }
+          lines.push(...english.lines, ...korean.lines);
           i += 1;
         } else lines.push(...groups[i].lines);
       }
