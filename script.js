@@ -458,6 +458,9 @@
   function header(label, count, total = 5) {
     return `<div class="game-top"><span class="game-label">${label} · ${count} / ${total}</span><button class="text-button" id="backButton">나가기</button></div><div class="progress"><span style="width:${count * 100 / total}%"></span></div>`;
   }
+  function countdownGauge(label, seconds, {sticky = false, compact = false} = {}) {
+    return `<div class="countdown-panel ${sticky ? 'countdown-sticky' : ''} ${compact ? 'countdown-compact' : ''}"><div class="countdown-label"><span>${label}</span><strong><span id="countdownSeconds">${seconds}</span>초</strong></div><div class="countdown-gauge" id="countdownGauge" role="progressbar" aria-label="${label} 남은 시간" aria-valuemin="0" aria-valuemax="${seconds}" aria-valuenow="${seconds}" aria-valuetext="${seconds}초 남음"><span id="countdownFill"></span></div></div>`;
+  }
   function renderGame() {
     if (!state) return;
     clearTimers();
@@ -494,7 +497,7 @@
     const item = lesson.items[index];
     if (mode === 'flash') {
       const duration = state.flashOnly ? 5 : 10;
-      game.innerHTML = `<div class="game-card">${header(state.flashOnly ? '표현 빠르게 훑어보기' : '표현 익히기', index + 1)}<p class="study-intro">영어 표현과 뜻을 기억해 보세요.</p><div class="flash-word"><strong>${escape(item.en)}</strong><span>${escape(item.ko)}</span></div><div class="timer-line"><span id="timer" class="timer-ring">${duration}</span><span class="muted">초 뒤 다음 표현</span></div><button class="btn alt" id="skipFlash">${index === 4 ? state.flashOnly ? '훑어보기 마치기' : '복습 퀴즈로' : '다음 표현'}</button></div>`;
+      game.innerHTML = `<div class="game-card">${header(state.flashOnly ? '표현 빠르게 훑어보기' : '표현 익히기', index + 1)}<p class="study-intro">영어 표현과 뜻을 기억해 보세요.</p><div class="flash-word"><strong>${escape(item.en)}</strong><span>${escape(item.ko)}</span></div>${countdownGauge(index === 4 ? '표현 학습 마무리까지' : '다음 표현까지', duration)}<button class="btn alt" id="skipFlash">${index === 4 ? state.flashOnly ? '훑어보기 마치기' : '복습 퀴즈로' : '다음 표현'}</button></div>`;
       document.getElementById('backButton').addEventListener('click', showHome);
       document.getElementById('skipFlash').addEventListener('click', next);
       startTimer(next, duration);
@@ -504,7 +507,7 @@
     const options = orderedOptions(correct, lesson.items, index);
     const label = mode === 'previewQuiz' ? state.origin === 'history' ? '과거 복습 퀴즈' : '예습 확인' : '표현 퀴즈';
     const thinking = state.quizPhase === 'think';
-    game.innerHTML = `<div class="game-card">${header(label, index + 1)}<div class="quiz-sticky"><span>${thinking ? '영어 표현 떠올리기' : '선택 시간'}</span><strong id="timer">5</strong><span>초</span></div><div class="question">이 뜻에 맞는 영어 표현은?</div><div class="meaning-prompt">${escape(item.ko)}</div>
+    game.innerHTML = `<div class="game-card">${header(label, index + 1)}${countdownGauge(thinking ? '영어 표현 떠올리기' : '선택 시간', 5, {sticky: true})}<div class="question">이 뜻에 맞는 영어 표현은?</div><div class="meaning-prompt">${escape(item.ko)}</div>
       ${thinking ? '<p class="quiz-think-note">선택지를 보기 전에 영어 표현을 머릿속으로 떠올려 보세요.</p><button class="btn alt quiz-show-options" id="showOptions">선지 보기</button>' : `<div class="options">${options.map((option, n) => `<button class="option" data-value="${escape(option)}"><span class="muted">${n + 1}. </span>${escape(option)}</button>`).join('')}</div><p class="quick-quiz-note">선택하면 바로 다음 문제로 넘어갑니다. 정답은 다섯 문제를 마친 뒤 확인하세요.</p>`}</div>`;
     document.getElementById('backButton').addEventListener('click', showHome);
     document.getElementById('showOptions')?.addEventListener('click', () => { state.quizPhase = 'choose'; renderGame(); });
@@ -609,7 +612,7 @@
     const model = item.sentence.replace('___', item.answer);
     const isSaved = savedIds().includes(item.id);
     game.innerHTML = `<div class="game-card">${header(state.origin === 'saved' ? '저장한 문장 복습' : '문장 완성', state.index + 1, items.length)}
-      ${isCompose ? '<div class="quiz-sticky"><span>문장 만들기</span><strong id="timer">10</strong><span>초</span></div>' : ''}
+      ${isCompose ? countdownGauge('문장 만들기', 10, {sticky: true}) : ''}
       <p class="practice-source">${state.origin === 'saved' ? `${escape(formatDate(item.date))} · ` : ''}${escape(item.group || '표현 예문')}</p>
       <p class="sentence-translation-label">문장 해석</p><div class="sentence-meaning">${escape(item.contextKo)}</div>
       ${phase === 'answer' ? `<div class="practice-expression"><span>사용한 표현</span><strong>${escape(item.en)}</strong></div>` : ''}
@@ -657,16 +660,11 @@
   }
   function renderQuizReview(lesson) {
     try { const key = `pe:${state.date}:${state.origin === 'history' ? 'historyQuiz' : 'previewQuiz'}`; localStorage.setItem(key, String(Math.max(Number(localStorage.getItem(key) || 0), state.score))); } catch (_) {}
-    game.innerHTML = `<div class="game-card"><div class="game-top"><span class="game-label">표현 퀴즈 결과</span><button class="text-button" id="backButton">나가기</button></div>${renderScoreSummary()}<div class="review-countdown"><b id="reviewSeconds">${state.reviewSeconds}</b>초 뒤 표현 자세히 보기로 자동 이동합니다.</div><div class="review-list">${renderAnswerRows(lesson)}</div><button class="btn review-next" id="quizNextButton">표현 자세히 보기</button>${state.origin === 'history' ? '<button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><div class="game-top"><span class="game-label">표현 퀴즈 결과</span><button class="text-button" id="backButton">나가기</button></div>${renderScoreSummary()}${countdownGauge('표현 자세히 보기로 자동 이동', state.reviewSeconds, {sticky: true, compact: true})}<div class="review-list">${renderAnswerRows(lesson)}</div><button class="btn review-next" id="quizNextButton">표현 자세히 보기</button>${state.origin === 'history' ? '<button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}</div>`;
     document.getElementById('backButton').addEventListener('click', showHome);
     document.getElementById('quizNextButton').addEventListener('click', openAfterQuiz);
     document.getElementById('quizDialogButton')?.addEventListener('click', openQuizDialog);
-    ticker = setInterval(() => {
-      if (!state || state.mode !== 'quizReview') return;
-      state.reviewSeconds -= 1;
-      if (state.reviewSeconds <= 0) { clearInterval(ticker); ticker = null; openAfterQuiz(); }
-      else document.getElementById('reviewSeconds').textContent = String(state.reviewSeconds);
-    }, 1000);
+    startTimer(openAfterQuiz, state.reviewSeconds, 'reviewSeconds');
     game.scrollIntoView({ block: 'start' });
   }
   function openAfterQuiz() {
@@ -708,15 +706,27 @@
       if (remaining <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
     }, 50);
   }
-  function startTimer(onEnd, seconds = 10) {
-    state.seconds = seconds;
+  function startTimer(onEnd, seconds = 10, stateKey = 'seconds') {
+    const timerState = state;
+    const deadline = performance.now() + seconds * 1000;
+    timerState[stateKey] = seconds;
     ticker = setInterval(() => {
-      if (!state || state.locked) return;
-      state.seconds -= 1;
-      const timer = document.getElementById('timer');
-      if (timer) { timer.textContent = String(state.seconds); timer.classList.toggle('urgent', state.seconds <= 2); timer.closest('.quiz-sticky')?.classList.toggle('urgent', state.seconds <= 2); }
-      if (state.seconds <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
-    }, 1000);
+      if (state !== timerState || timerState.locked) return;
+      const remaining = Math.max(0, (deadline - performance.now()) / 1000);
+      const wholeSeconds = Math.ceil(remaining);
+      timerState[stateKey] = wholeSeconds;
+      const timer = document.getElementById('countdownSeconds');
+      const gauge = document.getElementById('countdownGauge');
+      const fill = document.getElementById('countdownFill');
+      if (timer) timer.textContent = String(wholeSeconds);
+      if (gauge && fill) {
+        fill.style.width = `${remaining / seconds * 100}%`;
+        gauge.setAttribute('aria-valuenow', String(wholeSeconds));
+        gauge.setAttribute('aria-valuetext', `${wholeSeconds}초 남음`);
+        gauge.classList.toggle('urgent', remaining <= Math.min(2, seconds * .2));
+      }
+      if (remaining <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
+    }, 50);
   }
   function answer(button, correct) {
     if (!state || state.locked) return;
@@ -738,15 +748,10 @@
     const label = mode === 'previewQuiz' ? '내일 예습' : '표현 퀴즈';
     const key = `pe:${date}:${mode}`;
     try { const best = Number(localStorage.getItem(key) || 0); localStorage.setItem(key, String(Math.max(best, score))); } catch (_) {}
-    game.innerHTML = `<div class="game-card"><p class="kicker">COMPLETED · ${escape(formatDate(date))}</p><h2>${escape(label)} 완료!</h2>${renderScoreSummary()}${mode === 'recall' ? `<div class="review-countdown"><b id="reviewSeconds">${state.reviewSeconds}</b>초 뒤 표현 자세히 보기로 자동 이동합니다.</div>` : ''}<div class="review-list">${renderAnswerRows(lessons[date])}</div>${mode === 'recall' ? '<button class="btn review-next" id="detailsButton">표현 자세히 보기</button><button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 풀기</button><button class="btn alt" id="homeButton">학습 선택으로</button>${mode === 'recall' ? '<button class="btn alt" id="practiceButton">문장 완성하기</button>' : ''}</div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(date), date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">COMPLETED · ${escape(formatDate(date))}</p><h2>${escape(label)} 완료!</h2>${renderScoreSummary()}${mode === 'recall' ? `${countdownGauge('표현 자세히 보기로 자동 이동', state.reviewSeconds, {sticky: true, compact: true})}` : ''}<div class="review-list">${renderAnswerRows(lessons[date])}</div>${mode === 'recall' ? '<button class="btn review-next" id="detailsButton">표현 자세히 보기</button><button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 풀기</button><button class="btn alt" id="homeButton">학습 선택으로</button>${mode === 'recall' ? '<button class="btn alt" id="practiceButton">문장 완성하기</button>' : ''}</div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(date), date)}</div></div>` : ''}</div>`;
     document.getElementById('detailsButton')?.addEventListener('click', openAfterQuiz);
     document.getElementById('quizDialogButton')?.addEventListener('click', openQuizDialog);
-    if (mode === 'recall') ticker = setInterval(() => {
-      if (!state || state.mode !== 'recall' || state.index < 5) return;
-      state.reviewSeconds -= 1;
-      if (state.reviewSeconds <= 0) { clearInterval(ticker); ticker = null; openAfterQuiz(); }
-      else document.getElementById('reviewSeconds').textContent = String(state.reviewSeconds);
-    }, 1000);
+    if (mode === 'recall') startTimer(openAfterQuiz, state.reviewSeconds, 'reviewSeconds');
     document.getElementById('retry').addEventListener('click', () => start(mode === 'previewQuiz' ? 'flash' : mode, date));
     document.getElementById('homeButton').addEventListener('click', showHome);
     document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', date));
