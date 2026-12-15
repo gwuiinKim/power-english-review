@@ -1,5 +1,135 @@
 // Public index: dates, titles, and content versions only.
 window.POWER_ENGLISH_CATALOG = {
+  "2026-08-01": {
+    "topic": "Strength in Caregiving",
+    "topicKo": "돌봄 현장 속의 장사들",
+    "version": "70938f389616f3f0"
+  },
+  "2026-08-03": {
+    "topic": "Wedding Buffet Surprise: Part 1",
+    "topicKo": "결혼식 뷔페의 반전: 1부",
+    "version": "f9e95473c6d6ff4d"
+  },
+  "2026-08-04": {
+    "topic": "Home Is the New Abroad: Part 1",
+    "topicKo": "고향이 곧 새로운 해외여행지: 1부",
+    "version": "dc35ecded19dbeff"
+  },
+  "2026-08-05": {
+    "topic": "Summer Jobs: Part 1",
+    "topicKo": "여름 아르바이트: 1부",
+    "version": "9a554441b5e5ed9b"
+  },
+  "2026-08-06": {
+    "topic": "Hydration Myths & Facts: Part 1",
+    "topicKo": "수분 섭취에 대한 오해와 진실: 1부",
+    "version": "d229eb94ed0dd705"
+  },
+  "2026-08-07": {
+    "topic": "Sports Day Showdown: Part 1",
+    "topicKo": "체육 대회 결전의 날: 1부",
+    "version": "72d63f8cb231d903"
+  },
+  "2026-08-08": {
+    "topic": "The Iceman’s Sourdough Surprise",
+    "topicKo": "아이스맨이 남긴 뜻밖의 사워도우",
+    "version": "d48bef48d88dd75e"
+  },
+  "2026-08-10": {
+    "topic": "Wedding Buffet Surprise: Part 2",
+    "topicKo": "결혼식 뷔페의 반전: 2부",
+    "version": "7fbbc8f8cedfd6e9"
+  },
+  "2026-08-11": {
+    "topic": "Home Is the New Abroad: Part 2",
+    "topicKo": "고향이 곧 새로운 해외여행지: 2부",
+    "version": "ffed4a0d57a610c9"
+  },
+  "2026-08-12": {
+    "topic": "Summer Jobs: Part 2",
+    "topicKo": "여름 아르바이트: 2부",
+    "version": "ad783b3497bb538c"
+  },
+  "2026-08-13": {
+    "topic": "Hydration Myths & Facts: Part 2",
+    "topicKo": "수분 섭취에 대한 오해와 진실: 2부",
+    "version": "b211b34e29ce6ad2"
+  },
+  "2026-08-14": {
+    "topic": "Sports Day Showdown: Part 2",
+    "topicKo": "체육 대회 결전의 날: 2부",
+    "version": "0308cf67f7655d59"
+  },
+  "2026-08-15": {
+    "topic": "Brains of the Deep",
+    "topicKo": "심해의 지적 생명체들",
+    "version": "3edbb9309f7bcbc5"
+  },
+  "2026-08-17": {
+    "topic": "Wedding Buffet Surprise: Part 3",
+    "topicKo": "결혼식 뷔페의 반전: 3부",
+    "version": "af576f1f5776442d"
+  },
+  "2026-08-18": {
+    "topic": "Home Is the New Abroad: Part 3",
+    "topicKo": "고향이 곧 새로운 해외여행지: 3부",
+    "version": "63ea16d6b0eaabd8"
+  },
+  "2026-08-19": {
+    "topic": "Summer Jobs: Part 3",
+    "topicKo": "여름 아르바이트: 3부",
+    "version": "fd1b6ad77e57f0b8"
+  },
+  "2026-08-20": {
+    "topic": "Hydration Myths & Facts: Part 3",
+    "topicKo": "수분 섭취에 대한 오해와 진실: 3부",
+    "version": "7ef6909cbfc0a4b0"
+  },
+  "2026-08-21": {
+    "topic": "Sports Day Showdown: Part 3",
+    "topicKo": "체육 대회 결전의 날: 3부",
+    "version": "100e56a364674e0d"
+  },
+  "2026-08-22": {
+    "topic": "Grocery Aisles, the New Tourist Attraction",
+    "topicKo": "식료품점 매대, 새로운 관광 명소가 되다",
+    "version": "572ffd37f70ab780"
+  },
+  "2026-08-24": {
+    "topic": "Wedding Buffet Surprise: Part 4",
+    "topicKo": "결혼식 뷔페의 반전: 4부",
+    "version": "946c8b2678c06e25"
+  },
+  "2026-08-25": {
+    "topic": "Home Is the New Abroad: Part 4",
+    "topicKo": "고향이 곧 새로운 해외여행지: 4부",
+    "version": "7a540821b052de48"
+  },
+  "2026-08-26": {
+    "topic": "Summer Jobs: Part 4",
+    "topicKo": "여름 아르바이트: 4부",
+    "version": "361185b13d341723"
+  },
+  "2026-08-27": {
+    "topic": "Hydration Myths & Facts: Part 4",
+    "topicKo": "수분 섭취에 대한 오해와 진실: 4부",
+    "version": "c3e4dac2ce9063b0"
+  },
+  "2026-08-28": {
+    "topic": "Sports Day Showdown: Part 4",
+    "topicKo": "체육 대회 결전의 날: 4부",
+    "version": "3443dfd798a9470b"
+  },
+  "2026-08-29": {
+    "topic": "Gen Z’s “Treatonomics”",
+    "topicKo": "Z 세대의 ‘트리토노믹스’",
+    "version": "21d8d8e21fa4f8f5"
+  },
+  "2026-08-31": {
+    "topic": "Wedding Buffet Surprise: Part 5",
+    "topicKo": "결혼식 뷔페의 반전: 5부",
+    "version": "f9a40746f98123d0"
+  },
   "2026-09-01": {
     "topic": "Kiwi Adventures: Straight Out of a Movie",
     "topicKo": "뉴질랜드 모험: 영화 속 한 장면처럼",
