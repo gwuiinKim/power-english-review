@@ -189,8 +189,8 @@
     const selectedMonth = historyScope === 'previous' ? historyPreviousMonth : historyScope === 'last' ? previousMonth : today.slice(0, 7);
     const scopeDates = allDates.filter(date => date.startsWith(selectedMonth));
     const weeks = [...new Set(scopeDates.map(weekStart))];
-    if (!weeks.includes(historyWeek)) historyWeek = weeks[0] || null;
-    const dates = scopeDates.filter(date => weekStart(date) === historyWeek);
+    if (!weeks.includes(historyWeek)) historyWeek = null;
+    const dates = historyWeek ? scopeDates.filter(date => weekStart(date) === historyWeek) : scopeDates;
     if (!dates.includes(historyDate)) historyDate = null;
     const lesson = lessons[historyDate];
     const scopeNames = {month:'이번 달',last:'저번 달',previous:'이전 달'};
@@ -201,7 +201,7 @@
       <div class="history-scopes" role="group" aria-label="복습 기간">${Object.entries(scopeNames).map(([key,name]) => `<button class="history-scope ${historyScope === key ? 'active' : ''}" data-scope="${key}" aria-pressed="${historyScope === key}">${name}</button>`).join('')}</div>
       <button class="btn history-random" id="randomReview" ${scopeDates.length ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">이 기간에서 복습 횟수가 가장 적은 날짜를 골라요.</p>
       ${historyScope === 'previous' && previousMonths.length ? `<div class="history-step"><h3>이전 달 선택</h3><div class="history-options history-months">${previousMonths.map(month => `<button class="history-choice ${historyPreviousMonth === month ? 'active' : ''}" data-month="${month}" aria-pressed="${historyPreviousMonth === month}">${month.slice(0, 4)}년 ${Number(month.slice(5))}월</button>`).join('')}</div></div>` : ''}
-      ${weeks.length ? `<div class="history-step"><h3>주차 선택</h3><div class="history-options">${weeks.map(week => `<button class="history-choice ${historyWeek === week ? 'active' : ''}" data-week="${week}" aria-pressed="${historyWeek === week}">${weekLabel(week, selectedMonth, scopeDates.filter(date => weekStart(date) === week))}</button>`).join('')}</div></div>
+      ${weeks.length ? `<div class="history-step"><h3>주차 선택</h3><div class="history-options"><button class="history-choice ${historyWeek === null ? 'active' : ''}" data-week="" aria-pressed="${historyWeek === null}">전체</button>${weeks.map(week => `<button class="history-choice ${historyWeek === week ? 'active' : ''}" data-week="${week}" aria-pressed="${historyWeek === week}">${weekLabel(week, selectedMonth, scopeDates.filter(date => weekStart(date) === week))}</button>`).join('')}</div></div>
       <div class="history-step"><h3>날짜 선택</h3><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>` : `<div class="empty">${historyScope === 'previous' ? '저번 달보다 이전 자료는 아직 사이트에 추가되지 않았어요.' : '이 기간에 복습할 자료가 없어요.'}</div>`}
       ${lesson ? `<div class="history-detail"><p class="kicker">${escape(formatDate(historyDate))} REVIEW<span class="review-count-label">복습 횟수: ${reviewCount(historyDate)}회</span></p><h2>${escape(lesson.topic)}</h2><h3>${escape(lesson.topicKo)}</h3>${episodeAction(historyDate)}
         <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
@@ -210,7 +210,7 @@
         <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
         <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
         </div>
-        <div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>
+        <div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(historyDate), historyDate)}</div></div>
       </div>` : ''}
     </div>`;
     home.querySelectorAll('[data-scope]').forEach(button => button.addEventListener('click', () => { historyScope = button.dataset.scope; historyWeek = null; historyDate = null; renderHome(); }));
@@ -220,7 +220,7 @@
       drawRandomLesson(scopeDates);
     });
     document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
-    home.querySelectorAll('[data-week]').forEach(button => button.addEventListener('click', () => { historyWeek = button.dataset.week; historyDate = null; renderHome(); }));
+    home.querySelectorAll('[data-week]').forEach(button => button.addEventListener('click', () => { historyWeek = button.dataset.week || null; historyDate = null; renderHome(); }));
     home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; renderHome(); document.querySelector('.history-detail')?.scrollIntoView({block:'start',behavior:'smooth'}); }));
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, historyDate)));
   }
