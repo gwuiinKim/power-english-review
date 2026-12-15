@@ -272,7 +272,7 @@
     state = {mode: 'randomSelection', origin: 'history', date};
     document.body.classList.add('is-playing');
     home.classList.add('hidden'); game.classList.remove('hidden');
-    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p><p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart">표현 복습하기</button><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
+    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>${episodeAction(date)}<p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart">표현 복습하기</button><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
     document.getElementById('randomStart').addEventListener('click', () => start('reviewJourney', date));
     document.getElementById('randomBack').addEventListener('click', showHome);
     window.scrollTo(0, 0);
