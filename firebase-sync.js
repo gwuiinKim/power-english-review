@@ -133,7 +133,13 @@ async function initializeSync() {
   ]);
   const app = initializeApp(config);
   const auth = authApi.getAuth(app);
-  const database = firestoreApi.getFirestore(app);
+  // Share the durable SDK cache across tabs; unsupported browsers fall back
+  // to the SDK's memory cache without changing the stored server documents.
+  const database = firestoreApi.initializeFirestore(app, {
+    localCache: firestoreApi.persistentLocalCache({
+      tabManager: firestoreApi.persistentMultipleTabManager()
+    })
+  });
   let stopListening = null;
   let authGeneration = 0;
   const pendingLessons = new Map();
@@ -215,6 +221,10 @@ async function initializeSync() {
         localStorage.setItem('pe:reviewDeviceId', deviceId);
       }
     } catch (_) { deviceId = crypto.randomUUID(); }
+    // Set only after the server transaction succeeds (including an existing
+    // server import marker). Scope by project, account and device.
+    const completionKey = `pe:countsImported:v1:${config.projectId}:${user.uid}:${deviceId}`;
+    try { if (localStorage.getItem(completionKey) === 'done') return; } catch (_) {}
     const importRef = firestoreApi.doc(database, 'users', user.uid, 'imports', deviceId);
     const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
     await firestoreApi.runTransaction(database, async transaction => {
@@ -229,6 +239,7 @@ async function initializeSync() {
       }
       transaction.set(importRef, {importedAt: firestoreApi.serverTimestamp()});
     });
+    try { localStorage.setItem(completionKey, 'done'); } catch (_) {}
   }
 
   authApi.onAuthStateChanged(auth, async user => {
@@ -252,9 +263,15 @@ async function initializeSync() {
       const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
       let savedOwner = null;
       try { savedOwner = localStorage.getItem('pe:savedOwnerUid'); } catch (_) {}
-      const pendingSaved = !savedOwner || savedOwner === user.uid ? localSavedSentences() : [];
+      // An owner marker means these IDs were already received from Firestore.
+      // Re-uploading that cache on every visit could restore a sentence removed elsewhere.
+      const pendingSaved = !savedOwner ? localSavedSentences() : [];
       if (pendingSaved.length) await firestoreApi.setDoc(progressRef, {savedSentences: firestoreApi.arrayUnion(...pendingSaved)}, {merge: true});
-      stopListening = firestoreApi.onSnapshot(progressRef, snapshot => {
+      stopListening = firestoreApi.onSnapshot(progressRef, {includeMetadataChanges: true}, snapshot => {
+        if (generation !== authGeneration) return;
+        // A missing local cache is not an empty server record. Wait for the
+        // server instead of clearing saved sentences from an initial cache miss.
+        if (!snapshot.exists() && snapshot.metadata.fromCache) return;
         const counts = snapshot.data() || {};
         sync.savedSentences = Array.isArray(counts.savedSentences) ? counts.savedSentences : [];
         setLocalSavedSentences(sync.savedSentences, user.uid);
@@ -264,7 +281,7 @@ async function initializeSync() {
           }
         });
         sync.ready = true;
-        showPanel('복습 횟수·저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
+        showPanel(snapshot.metadata.fromCache ? '저장된 복습 기록 사용 중 · 연결되면 자동 동기화' : '복습 횟수·저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
       }, () => showPanel('복습 횟수를 불러오지 못했어요. 새로고침해 주세요.'));
     } catch (_) {
       showPanel('기존 복습 횟수를 옮기지 못했어요. 새로고침해 주세요.');
