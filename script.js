@@ -272,9 +272,34 @@
     state = {mode: 'randomSelection', origin: 'history', date};
     document.body.classList.add('is-playing');
     home.classList.add('hidden'); game.classList.remove('hidden');
-    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>${episodeAction(date)}<p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart">표현 복습하기</button><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
-    document.getElementById('randomStart').addEventListener('click', () => start('reviewJourney', date));
+    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>${episodeAction(date)}<p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart" disabled aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span> 표현 복습하기</button><p class="random-load-error hidden" id="randomLoadError" role="alert"></p><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
+    const selection = state;
+    const startButton = document.getElementById('randomStart');
+    const errorMessage = document.getElementById('randomLoadError');
+    let ready = false;
+    async function prepareLesson() {
+      startButton.disabled = true;
+      startButton.setAttribute('aria-busy', 'true');
+      startButton.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span> 표현 복습하기';
+      errorMessage.classList.add('hidden');
+      try {
+        await window.PE_SYNC.loadLesson(date);
+        if (state !== selection) return;
+        ready = true;
+        startButton.textContent = '표현 복습하기';
+      } catch (_) {
+        if (state !== selection) return;
+        ready = false;
+        startButton.textContent = '다시 불러오기';
+        errorMessage.textContent = '자료를 불러오지 못했어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요.';
+        errorMessage.classList.remove('hidden');
+      }
+      startButton.disabled = false;
+      startButton.removeAttribute('aria-busy');
+    }
+    startButton.addEventListener('click', () => ready ? start('reviewJourney', date) : prepareLesson());
     document.getElementById('randomBack').addEventListener('click', showHome);
+    prepareLesson();
     window.scrollTo(0, 0);
   }
 
@@ -536,7 +561,7 @@
     const typeName = {expression:'POWER EXPRESSION', pattern:'POWER PATTERN', vocab:'POWER VOCAB'}[detail.type];
     const body = detail.explanation.replace(/^뜻:\s*.*$/m, '').trim();
     game.innerHTML = `<div class="game-card detail-card">${header('표현 자세히 보기', state.index + 1)}
-      <div class="quiz-sticky"><span>자세히 읽기</span><strong id="timer">40</strong><span>초</span></div>
+      <div class="detail-timer-sticky"><div class="detail-timer-label"><span>자세히 읽기 · 남은 시간</span><strong><span id="timer">40</span>초</strong></div><div class="detail-gauge" id="detailGauge" role="progressbar" aria-label="자세히 읽기 남은 시간" aria-valuemin="0" aria-valuemax="40" aria-valuenow="40" aria-valuetext="40초 남음"><span id="detailGaugeFill"></span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="detail-gauge-scale" aria-hidden="true"><span>0초</span><span>10초</span><span>20초</span><span>30초</span><span>40초</span></div></div>
       <p class="detail-type">${typeName}</p><h2>${escape(detail.en)}</h2><p class="detail-meaning">${escape(detail.ko)}</p>
       ${body ? `<div class="detail-block"><h3>뜻과 사용법</h3>${renderDetailLines(body)}</div>` : ''}
       ${detail.examples ? `<div class="detail-block"><h3>예문</h3>${renderDetailLines(detail.examples, detail.type === 'pattern')}</div>` : ''}
@@ -658,6 +683,13 @@
       state.seconds -= 1;
       const timer = document.getElementById('timer');
       if (timer) { timer.textContent = String(state.seconds); timer.classList.toggle('urgent', state.seconds <= 2); timer.closest('.quiz-sticky')?.classList.toggle('urgent', state.seconds <= 2); }
+      const detailGauge = document.getElementById('detailGauge');
+      if (detailGauge) {
+        document.getElementById('detailGaugeFill').style.width = `${Math.max(0, state.seconds) / 40 * 100}%`;
+        detailGauge.setAttribute('aria-valuenow', String(Math.max(0, state.seconds)));
+        detailGauge.setAttribute('aria-valuetext', `${Math.max(0, state.seconds)}초 남음`);
+        detailGauge.classList.toggle('urgent', state.seconds <= 10);
+      }
       if (state.seconds <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
     }, 1000);
   }

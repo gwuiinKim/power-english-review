@@ -97,3 +97,19 @@
 .reading-gauge-marker{width:4px;box-shadow:0 0 0 1px #fff9}
 .reading-gauge-legend{font-size:12px}
 @media(max-width:700px){.reading-summary{gap:4px 9px;font-size:11px}.reading-summary-status{margin-left:0}.reading-gauge{height:24px}}
+
+/* Prepare the selected lesson without leaving the result screen. */
+.random-selection #randomStart:disabled{opacity:.78;cursor:wait;filter:none}
+.loading-spinner{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px;border:2px solid #ffffff70;border-top-color:#fff;border-radius:50%;animation:lesson-spin .8s linear infinite}
+@keyframes lesson-spin{to{transform:rotate(360deg)}}
+.random-load-error{margin:10px 0;color:#a33f2d;font-size:14px;line-height:1.5}
+/* Keep the 40-second detail timer visible while scrolling. */
+.detail-timer-sticky{position:sticky;top:0;z-index:5;padding:12px 14px;background:#f2f8f2;border:1px solid #d3e5d5;border-radius:14px;box-shadow:0 6px 16px #173c3610}
+.detail-timer-label{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#315d47;font-size:14px;font-weight:700}
+.detail-timer-label strong{font-size:17px;color:#173c36}
+.detail-gauge{position:relative;height:18px;overflow:hidden;margin-top:8px;border-radius:999px;background:#dce9df}
+.detail-gauge>span{display:block;height:100%;width:100%;border-radius:inherit;background:#328a68;transition:width .2s linear,background-color .2s}
+.detail-gauge.urgent>span{background:#d7604d}
+.detail-gauge i{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+.detail-gauge i:nth-of-type(1){left:25%}.detail-gauge i:nth-of-type(2){left:50%}.detail-gauge i:nth-of-type(3){left:75%}
+.detail-gauge-scale{display:flex;justify-content:space-between;margin-top:4px;color:#567562;font-size:11px;font-weight:700;line-height:1.2}
