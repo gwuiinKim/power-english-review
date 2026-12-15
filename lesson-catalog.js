@@ -1,5 +1,140 @@
 // Public index: dates, titles, and content versions only.
 window.POWER_ENGLISH_CATALOG = {
+  "2026-07-01": {
+    "topic": "When the AC Gives Up: Part 1",
+    "topicKo": "에어컨이 고장 났을 때: 1부",
+    "version": "a99e23d1838e3977"
+  },
+  "2026-07-02": {
+    "topic": "Diving Back In: Part 1",
+    "topicKo": "다시 시작하는 수영: 1부",
+    "version": "c0d8610db2fd9100"
+  },
+  "2026-07-03": {
+    "topic": "Shrinking Profit Margins: Part 1",
+    "topicKo": "수익률 축소: 1부",
+    "version": "d3387bbcfd6838cd"
+  },
+  "2026-07-04": {
+    "topic": "When Summer Turns Dangerous",
+    "topicKo": "여름이 위험해질 때",
+    "version": "1820db2190c75ef2"
+  },
+  "2026-07-06": {
+    "topic": "The Hunt for Korea’s Best Shaved Ice: Part 1",
+    "topicKo": "한국 최고의 빙수를 찾아서: 1부",
+    "version": "753a2e5cc41700a6"
+  },
+  "2026-07-07": {
+    "topic": "Paradise Found: Part 1",
+    "topicKo": "천국 발견: 1부",
+    "version": "c2f4bc02d839f4bc"
+  },
+  "2026-07-08": {
+    "topic": "When the AC Gives Up: Part 2",
+    "topicKo": "에어컨이 고장 났을 때: 2부",
+    "version": "d6473de16db512c7"
+  },
+  "2026-07-09": {
+    "topic": "Diving Back In: Part 2",
+    "topicKo": "다시 시작하는 수영: 2부",
+    "version": "f6e7dc6f9343fcbd"
+  },
+  "2026-07-10": {
+    "topic": "Shrinking Profit Margins: Part 2",
+    "topicKo": "수익률 축소: 2부",
+    "version": "53298fc07558b331"
+  },
+  "2026-07-11": {
+    "topic": "The Vinyl Comeback",
+    "topicKo": "레코드판의 귀환",
+    "version": "db61f1c9fe78d999"
+  },
+  "2026-07-13": {
+    "topic": "The Hunt for Korea’s Best Shaved Ice: Part 2",
+    "topicKo": "한국 최고의 빙수를 찾아서: 2부",
+    "version": "5e979016aab95f8b"
+  },
+  "2026-07-14": {
+    "topic": "Paradise Found: Part 2",
+    "topicKo": "천국 발견: 2부",
+    "version": "9495f4368e3b9e5a"
+  },
+  "2026-07-15": {
+    "topic": "When the AC Gives Up: Part 3",
+    "topicKo": "에어컨이 고장 났을 때: 3부",
+    "version": "c51f41552a5bf3eb"
+  },
+  "2026-07-16": {
+    "topic": "Diving Back In: Part 3",
+    "topicKo": "다시 시작하는 수영: 3부",
+    "version": "11e383c15c70b0bb"
+  },
+  "2026-07-17": {
+    "topic": "Shrinking Profit Margins: Part 3",
+    "topicKo": "수익률 축소: 3부",
+    "version": "86d84943d8d6e606"
+  },
+  "2026-07-18": {
+    "topic": "Hot vs. Cold: The Coffee Brewing Debate",
+    "topicKo": "뜨거운 커피 대 차가운 커피: 커피 추출 방식 논쟁",
+    "version": "8183ad655ad6f299"
+  },
+  "2026-07-20": {
+    "topic": "The Hunt for Korea’s Best Shaved Ice: Part 3",
+    "topicKo": "한국 최고의 빙수를 찾아서: 3부",
+    "version": "0426fb564091b4ed"
+  },
+  "2026-07-21": {
+    "topic": "Paradise Found: Part 3",
+    "topicKo": "천국 발견: 3부",
+    "version": "2e8cf072678025c3"
+  },
+  "2026-07-22": {
+    "topic": "When the AC Gives Up: Part 4",
+    "topicKo": "에어컨이 고장 났을 때: 4부",
+    "version": "057c3941eed81814"
+  },
+  "2026-07-23": {
+    "topic": "Diving Back In: Part 4",
+    "topicKo": "다시 시작하는 수영: 4부",
+    "version": "e66d129ea8e1b9ce"
+  },
+  "2026-07-24": {
+    "topic": "Shrinking Profit Margins: Part 4",
+    "topicKo": "수익률 축소: 4부",
+    "version": "da97b3a571551cbb"
+  },
+  "2026-07-25": {
+    "topic": "AI in Art Museums",
+    "topicKo": "미술관의 인공 지능",
+    "version": "952c7b9809996fe1"
+  },
+  "2026-07-27": {
+    "topic": "The Hunt for Korea’s Best Shaved Ice: Part 4",
+    "topicKo": "한국 최고의 빙수를 찾아서: 4부",
+    "version": "8465f577da5c360f"
+  },
+  "2026-07-28": {
+    "topic": "Paradise Found: Part 4",
+    "topicKo": "천국 발견: 4부",
+    "version": "58aa3d30af7b471e"
+  },
+  "2026-07-29": {
+    "topic": "When the AC Gives Up: Part 5",
+    "topicKo": "에어컨이 고장 났을 때: 5부",
+    "version": "1f29eea7fc75595a"
+  },
+  "2026-07-30": {
+    "topic": "Diving Back In: Part 5",
+    "topicKo": "다시 시작하는 수영: 5부",
+    "version": "54cd167395775ca4"
+  },
+  "2026-07-31": {
+    "topic": "Shrinking Profit Margins: Part 5",
+    "topicKo": "수익률 축소: 5부",
+    "version": "e75206c4cf61bbc9"
+  },
   "2026-08-01": {
     "topic": "Strength in Caregiving",
     "topicKo": "돌봄 현장 속의 장사들",
