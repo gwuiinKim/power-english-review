@@ -1,0 +1,48 @@
+name: Update EBS episode links in Firestore
+on:
+  schedule:
+    # 한국 시간 월~토 08:15, 17:00; 토요일 20:00 주간 점검
+    - cron: '15 23 * * 0-5'
+    - cron: '0 8 * * 1-6'
+    - cron: '0 11 * * 6'
+  workflow_dispatch:
+    inputs:
+      weekly:
+        description: '현재 주의 회차를 다시 점검'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: update-ebs-firestore
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Authenticate with Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+      - name: Load previously published episode IDs
+        env:
+          FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 scripts/publish-ebs-firestore.py --prepare
+      - name: Read current public EBS list
+        env:
+          WEEKLY_SCAN: ${{ github.event.schedule == '0 11 * * 6' || inputs.weekly }}
+        run: |
+          if [ "$WEEKLY_SCAN" = 'true' ]; then
+            python3 scripts/update-ebs-episodes.py --current-week
+          else
+            python3 scripts/update-ebs-episodes.py
+          fi
+      - name: Update Firestore
+        env:
+          FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 scripts/publish-ebs-firestore.py

@@ -1,0 +1,216 @@
+const config = window.PE_FIREBASE_CONFIG;
+const panel = document.getElementById('syncPanel');
+
+function localCount(date) {
+  try { return Math.max(0, Math.floor(Number(localStorage.getItem(`pe:reviewCount:${date}`)) || 0)); }
+  catch (_) { return 0; }
+}
+
+function setLocalCount(date, count) {
+  try { localStorage.setItem(`pe:reviewCount:${date}`, String(count)); } catch (_) {}
+  window.dispatchEvent(new Event('pe-sync-updated'));
+}
+
+function localCounts() {
+  const counts = {};
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!/^pe:reviewCount:\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+      const date = key.slice('pe:reviewCount:'.length);
+      const count = localCount(date);
+      if (count > 0) counts[date] = count;
+    }
+  } catch (_) {}
+  return counts;
+}
+function localSavedSentences() {
+  try {
+    const ids = JSON.parse(localStorage.getItem('pe:savedSentences') || '[]');
+    return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}:(?:base|sheet):[1-5]$/.test(id)))] : [];
+  } catch (_) { return []; }
+}
+
+function setLocalSavedSentences(ids, userId) {
+  try {
+    localStorage.setItem('pe:savedSentences', JSON.stringify(ids));
+    localStorage.setItem('pe:savedOwnerUid', userId);
+  } catch (_) {}
+  window.dispatchEvent(new Event('pe-sync-updated'));
+}
+
+function showPanel(message, buttonLabel, onClick) {
+  panel.hidden = false;
+  panel.classList.toggle('is-connected', buttonLabel === '연결 해제');
+  panel.innerHTML = '';
+  const description = document.createElement('span');
+  description.textContent = message;
+  panel.appendChild(description);
+  if (buttonLabel) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    if (buttonLabel === 'Google로 로그인') {
+      button.className = 'google-signin';
+      const logo = document.createElement('img');
+      logo.src = 'google-g.png';
+      logo.alt = '';
+      logo.width = 18;
+      logo.height = 18;
+      button.append(logo, document.createTextNode(buttonLabel));
+    } else {
+      button.className = 'btn alt';
+      button.textContent = buttonLabel;
+    }
+    button.addEventListener('click', onClick);
+    panel.appendChild(button);
+  }
+}
+
+if (config?.apiKey && config?.authDomain && config?.projectId && config?.appId) {
+  initializeSync().catch(() => { setLessonStatus('error'); showPanel('기록 동기화를 시작하지 못했어요. 새로고침해 주세요.'); });
+}
+
+function setLessonStatus(status) {
+  window.PE_LESSONS_STATUS = status;
+  window.dispatchEvent(new Event('pe-lessons-updated'));
+}
+
+function clearLessons() {
+  const lessons = window.POWER_ENGLISH_LESSONS;
+  for (const key of Object.keys(lessons)) delete lessons[key];
+}
+
+async function initializeSync() {
+  const version = '13.4.0';
+  const [{initializeApp}, authApi, firestoreApi] = await Promise.all([
+    import(`https://www.gstatic.com/firebasejs/${version}/firebase-app.js`),
+    import(`https://www.gstatic.com/firebasejs/${version}/firebase-auth.js`),
+    import(`https://www.gstatic.com/firebasejs/${version}/firebase-firestore.js`)
+  ]);
+  const app = initializeApp(config);
+  const auth = authApi.getAuth(app);
+  const database = firestoreApi.getFirestore(app);
+  let stopListening = null;
+  let authGeneration = 0;
+
+  // Episode IDs are public; keep the bundled index if Firestore is unavailable.
+  firestoreApi.onSnapshot(firestoreApi.doc(database, 'public', 'ebsEpisodes'), snapshot => {
+    const entries = snapshot.data()?.episodes;
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return;
+    const checked = Object.fromEntries(Object.entries(entries).filter(([date, id]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof id === 'string' && /^\d+$/.test(id)));
+    if (!Object.keys(checked).length) return;
+    window.POWER_ENGLISH_EBS_EPISODES = {...window.POWER_ENGLISH_EBS_EPISODES, ...checked};
+    window.dispatchEvent(new Event('pe-episodes-updated'));
+  }, () => {});
+
+  const sync = {
+    user: null,
+    ready: false,
+    savedSentences: [],
+    async setSaved(id, saved) {
+      if (!sync.user) throw new Error('로그인이 필요해요.');
+      const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
+      await firestoreApi.setDoc(progress, {savedSentences: saved ? firestoreApi.arrayUnion(id) : firestoreApi.arrayRemove(id)}, {merge: true});
+    },
+    async record(date) {
+      if (!sync.user || !sync.ready) throw new Error('동기화가 준비되지 않았어요.');
+      const before = localCount(date);
+      setLocalCount(date, before + 1);
+      try {
+        const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
+        await firestoreApi.setDoc(progress, {[date]: firestoreApi.increment(1)}, {merge: true});
+      } catch (error) {
+        setLocalCount(date, before);
+        showPanel('기록을 저장하지 못했어요. 네트워크를 확인해 주세요.', '다시 로그인', signIn);
+        throw error;
+      }
+    }
+  };
+  window.PE_SYNC = sync;
+
+  async function signIn() {
+    try {
+      await authApi.signInWithPopup(auth, new authApi.GoogleAuthProvider());
+    } catch (_) {
+      showPanel('Google 로그인 창을 열지 못했어요. 팝업 허용을 확인해 주세요.', '다시 시도', signIn);
+    }
+  }
+
+  async function importLocalCounts(user) {
+    let deviceId;
+    try {
+      deviceId = localStorage.getItem('pe:reviewDeviceId');
+      if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem('pe:reviewDeviceId', deviceId);
+      }
+    } catch (_) { deviceId = crypto.randomUUID(); }
+    const importRef = firestoreApi.doc(database, 'users', user.uid, 'imports', deviceId);
+    const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
+    await firestoreApi.runTransaction(database, async transaction => {
+      const imported = await transaction.get(importRef);
+      if (imported.exists()) return;
+      const progress = await transaction.get(progressRef);
+      const existing = progress.data() || {};
+      const values = localCounts();
+      if (Object.keys(values).length) {
+        const merged = Object.fromEntries(Object.entries(values).map(([date, count]) => [date, Math.max(count, Number(existing[date]) || 0)]));
+        transaction.set(progressRef, merged, {merge: true});
+      }
+      transaction.set(importRef, {importedAt: firestoreApi.serverTimestamp()});
+    });
+  }
+
+  authApi.onAuthStateChanged(auth, async user => {
+    const generation = ++authGeneration;
+    clearLessons();
+    setLessonStatus(user ? 'loading' : 'signin');
+    if (stopListening) { stopListening(); stopListening = null; }
+    sync.user = user;
+    sync.ready = false;
+    if (!user) {
+      showPanel('복습 횟수와 복습할 문장을 계정에 저장하려면 로그인하세요.', 'Google로 로그인', signIn);
+      return;
+    }
+    showPanel('교재와 기존 복습 기록을 불러오는 중이에요.');
+    try {
+      const snapshot = await firestoreApi.getDocs(firestoreApi.collection(database, 'lessons'));
+      if (generation !== authGeneration) return;
+      const loaded = {};
+      snapshot.forEach(doc => {
+        const lesson = doc.data();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(doc.id) && Array.isArray(lesson.items) && Array.isArray(lesson.practiceItems)) loaded[doc.id] = lesson;
+      });
+      if (!Object.keys(loaded).length) throw new Error('No lessons found');
+      Object.assign(window.POWER_ENGLISH_LESSONS, loaded);
+      setLessonStatus('ready');
+    } catch (error) {
+      if (generation !== authGeneration) return;
+      setLessonStatus(error.code === 'permission-denied' ? 'denied' : 'error');
+      showPanel(error.code === 'permission-denied' ? '이 계정에는 교재 자료 접근 권한이 없습니다.' : '교재 자료를 불러오지 못했어요. 새로고침해 주세요.', '연결 해제', () => authApi.signOut(auth));
+      return;
+    }
+    try {
+      await importLocalCounts(user);
+      const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
+      let savedOwner = null;
+      try { savedOwner = localStorage.getItem('pe:savedOwnerUid'); } catch (_) {}
+      const pendingSaved = !savedOwner || savedOwner === user.uid ? localSavedSentences() : [];
+      if (pendingSaved.length) await firestoreApi.setDoc(progressRef, {savedSentences: firestoreApi.arrayUnion(...pendingSaved)}, {merge: true});
+      stopListening = firestoreApi.onSnapshot(progressRef, snapshot => {
+        const counts = snapshot.data() || {};
+        sync.savedSentences = Array.isArray(counts.savedSentences) ? counts.savedSentences : [];
+        setLocalSavedSentences(sync.savedSentences, user.uid);
+        Object.entries(counts).forEach(([date, count]) => {
+          if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(count) && count >= 0) {
+            if (localCount(date) !== count) setLocalCount(date, count);
+          }
+        });
+        sync.ready = true;
+        showPanel('복습 횟수·저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
+      }, () => showPanel('복습 횟수를 불러오지 못했어요. 새로고침해 주세요.'));
+    } catch (_) {
+      showPanel('기존 복습 횟수를 옮기지 못했어요. 새로고침해 주세요.');
+    }
+  });
+}

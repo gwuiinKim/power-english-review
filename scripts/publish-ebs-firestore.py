@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Merge the verified episode index into one Firestore document via REST."""
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+URL = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents/public/ebsEpisodes'
+
+def entries(document):
+    fields = document.get('fields', {}).get('episodes', {}).get('mapValue', {}).get('fields', {})
+    return {date: entry.get('stringValue', '') for date, entry in fields.items()
+            if re.fullmatch(r'\d{4}-\d{2}-\d{2}', date) and re.fullmatch(r'\d+', entry.get('stringValue', ''))}
+
+def main():
+    token = os.environ['FIRESTORE_ACCESS_TOKEN']
+    headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers=headers), timeout=30) as response:
+            previous = entries(json.load(response))
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+        previous = {}
+    seed = json.loads((ROOT / 'ebs-episodes.js').read_text().split(' = ', 1)[1].strip().removesuffix(';'))
+    if len(seed) < 50 or any(not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date) or not isinstance(id, str) or not re.fullmatch(r'\d+', id) for date, id in seed.items()):
+        raise ValueError('Invalid or incomplete EBS index; refusing to write')
+    if sys.argv[1:] == ['--prepare']:
+        merged = {**seed, **previous}
+        (ROOT / 'ebs-episodes.js').write_text('// Temporary Firestore index for this update.\nwindow.POWER_ENGLISH_EBS_EPISODES = ' + json.dumps(merged, ensure_ascii=False, indent=2) + ';\n')
+        print('Prepared', len(merged), 'existing episode IDs')
+        return
+    if sys.argv[1:]:
+        raise ValueError('Unsupported argument')
+    merged = {**previous, **seed}
+    if merged == previous:
+        print('Episode index already current')
+        return
+    body = {'fields': {'episodes': {'mapValue': {'fields': {date: {'stringValue': id} for date, id in sorted(merged.items())}}}}}
+    request = urllib.request.Request(URL, data=json.dumps(body).encode(), headers=headers, method='PATCH')
+    with urllib.request.urlopen(request, timeout=30) as response:
+        result = entries(json.load(response))
+    if result != merged:
+        raise ValueError('Firestore response did not match written episode IDs')
+    print('Published', len(result), 'episode IDs')
+
+if __name__ == '__main__':
+    main()

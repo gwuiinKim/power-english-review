@@ -1,0 +1,648 @@
+(() => {
+  const lessons = window.POWER_ENGLISH_LESSONS || {};
+  const home = document.getElementById('home');
+  const game = document.getElementById('game');
+  const todayLabel = document.getElementById('todayLabel');
+  const tabs = [...document.querySelectorAll('.tab')];
+  const seoulParts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const part = key => seoulParts.find(p => p.type === key).value;
+  const today = `${part('year')}-${part('month')}-${part('day')}`;
+  const tomorrowDate = new Date(`${today}T00:00:00Z`);
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+  const tomorrow = tomorrowDate.toISOString().slice(0, 10);
+  const formatDate = key => { const [y, m, d] = key.split('-'); return `${Number(m)}월 ${Number(d)}일`; };
+  const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function episodeAction(date) {
+    const id = window.POWER_ENGLISH_EBS_EPISODES?.[date];
+    if (/^\d+$/.test(id || '')) return `<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>`;
+    if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
+    return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
+  }
+  let activeTab = 'review';
+  let historyScope = 'week';
+  let historyWeek = null;
+  let historyDate = null;
+  let historyPreviousMonth = null;
+  let state = null;
+  let ticker = null;
+  let readTicker = null;
+  let readingStart = null;
+  let readingElapsed = 0;
+  let readingCompleted = false;
+  const isSundayToday = new Date(`${today}T00:00:00Z`).getUTCDay() === 0;
+
+  todayLabel.textContent = `${formatDate(today)} · 오늘`;
+  document.getElementById('refreshButton').addEventListener('click', () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('refresh', String(Date.now()));
+    window.location.replace(url.href);
+  });
+
+  function clearTimers() {
+    clearInterval(ticker);
+    clearInterval(readTicker); readTicker = null; readingStart = null;
+    ticker = null;
+  }
+  function showHome() {
+    const returnToHistoryLesson = !!state && state.origin !== 'saved' && activeTab === 'history' && !!historyDate;
+    clearTimers(); state = null; document.body.classList.remove('is-playing'); game.classList.add('hidden'); home.classList.remove('hidden'); renderHome();
+    if (returnToHistoryLesson) document.querySelector('.history-detail')?.scrollIntoView({block:'start'});
+    else window.scrollTo(0, 0);
+  }
+  function switchTab(tab) {
+    activeTab = tab;
+    tabs.forEach(button => { const on = button.dataset.tab === tab; button.classList.toggle('active', on); button.setAttribute('aria-selected', String(on)); });
+    showHome();
+  }
+  tabs.forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
+
+  function renderHome() {
+    if (window.PE_LESSONS_STATUS !== "ready") {
+      const message = window.PE_LESSONS_STATUS === "signin" ? "교재 자료를 보려면 Google 계정으로 로그인하세요." : window.PE_LESSONS_STATUS === "denied" ? "이 계정에는 교재 자료 접근 권한이 없습니다." : window.PE_LESSONS_STATUS === "error" ? "교재 자료를 불러오지 못했어요. 새로고침해 주세요." : "교재 자료를 불러오는 중이에요.";
+      home.innerHTML = `<div class="lesson-card"><p class="lesson-desc">${message}</p></div>`;
+      return;
+    }
+    clearInterval(readTicker); readTicker = null; readingStart = null; readingElapsed = 0; readingCompleted = false;
+    if (activeTab === 'history') { renderHistory(); return; }
+    const date = activeTab === 'review' ? today : tomorrow;
+    const lesson = lessons[date];
+    const isReview = activeTab === 'review';
+    home.innerHTML = `<div class="lesson-card">
+      <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
+      <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
+      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
+      ${lesson ? `<p class="lesson-desc">${isReview ? '표현 퀴즈를 풀고 자세한 설명과 대화문을 읽은 뒤 문장을 만들어 보세요.' : '표현 5개를 익히고 퀴즈를 푼 뒤, 표현의 설명과 예문을 살펴보고 대화문을 읽어 보세요.'}</p>${isReview ? '<div class="review-actions"><button class="btn solo-action" data-action="reviewJourney">표현 복습하기</button><button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}${isReview ? '<div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div><button class="btn alt solo-action" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}${isReview ? '</div>' : `
+      <div class="mode-grid single"><button class="mode-card primary" data-action="flash"><div class="mode-icon">◉</div><strong>표현 학습 시작</strong><span>표현 5개 → 퀴즈 → 표현 자세히 보기 → 대화문</span></button></div><div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>`}` : isReview && isSundayToday ? `<p class="lesson-desc">일요일에는 새 수업이 없어요. 월요일부터 토요일까지 배운 표현과 대화문을 다시 살펴보세요.</p><button class="btn weekly-cta" id="weeklyReviewButton">이번 주 복습하기</button>` : `<p class="lesson-desc">${isReview ? '오늘 날짜의 자료가 아직 추가되지 않았어요. 지난 자료는 과거 복습에서 볼 수 있어요.' : '내일 날짜의 자료가 시트에 등록되면 이 사이트의 data.js에도 추가해 주세요.'}</p><div class="empty">${isReview ? '오늘은 복습할 자료가 없습니다.' : '내일 예습 자료가 없습니다.'}</div>`}
+      ${lesson && isReview ? `<div class="lesson-list">${lesson.items.map(item => `<span class="chip">${escape(item.en)}</span>`).join('')}</div>` : ''}
+    </div>`;
+    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
+    document.getElementById('weeklyReviewButton')?.addEventListener('click', () => { historyScope = 'week'; historyWeek = weekStart(today); historyDate = null; switchTab('history'); });
+    const readingButton = document.getElementById('readingButton');
+    if (readingButton) readingButton.addEventListener('click', toggleReading);
+    document.getElementById('readingReset')?.addEventListener('click', resetReading);
+    document.getElementById('readingFinish')?.addEventListener('click', finishReading);
+    document.getElementById('translationToggle')?.addEventListener('click', toggleTranslation);
+  }
+
+  async function copyExpressions(lesson) {
+    const content = lesson.items.map((item, index) => `${index + 1}. ${item.en} — ${item.ko}`).join('\n');
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(content); copied = true; }
+    } catch (_) {}
+    if (!copied) {
+      const field = document.createElement('textarea');
+      field.value = content;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+      document.body.appendChild(field);
+      field.focus(); field.select(); field.setSelectionRange(0, content.length);
+      try { copied = document.execCommand('copy'); } catch (_) {}
+      field.remove();
+    }
+    const existing = document.getElementById('copyToast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'copyToast'; toast.className = 'copy-toast'; toast.setAttribute('role', 'status');
+    toast.textContent = copied ? '복사되었습니다' : '복사할 수 없어요. 브라우저 권한을 확인해 주세요.';
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2200);
+  }
+
+  function weekStart(date) {
+    const day = new Date(`${date}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+    return day.toISOString().slice(0, 10);
+  }
+  function weekNumber(monday, month) {
+    const firstDay = new Date(`${month}-01T00:00:00Z`);
+    if (firstDay.getUTCDay() === 0) firstDay.setUTCDate(2);
+    const first = weekStart(firstDay.toISOString().slice(0, 10));
+    return Math.round((new Date(`${monday}T00:00:00Z`) - new Date(`${first}T00:00:00Z`)) / 604800000) + 1;
+  }
+  function weekLabel(monday, month, dates) {
+    const first = dates[0];
+    const last = dates[dates.length - 1];
+    const range = first === last ? formatDate(first) : `${formatDate(first)}–${formatDate(last)}`;
+    return `${Number(month.slice(5,7))}월 ${weekNumber(monday, month)}주 · ${range}`;
+  }
+  function reviewCount(date) {
+    try { return Math.max(0, Number(localStorage.getItem(`pe:reviewCount:${date}`)) || 0); }
+    catch (_) { return 0; }
+  }
+  const savedStorageKey = 'pe:savedSentences';
+  function savedIds() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(savedStorageKey) || '[]');
+      return Array.isArray(ids) ? ids.filter(id => /^\d{4}-\d{2}-\d{2}:(?:base|sheet):[1-5]$/.test(id)) : [];
+    } catch (_) { return []; }
+  }
+  function setLocalSaved(ids) {
+    try { localStorage.setItem(savedStorageKey, JSON.stringify([...new Set(ids)])); } catch (_) {}
+  }
+  function savedEntries() {
+    return savedIds().map(id => {
+      const date = id.slice(0, 10);
+      const item = lessons[date]?.practiceItems?.find(entry => entry.id === id);
+      return item ? {date, ...item} : null;
+    }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  }
+  async function toggleSaved(id) {
+    const before = savedIds();
+    const shouldSave = !before.includes(id);
+    setLocalSaved(shouldSave ? [...before, id] : before.filter(value => value !== id));
+    try {
+      if (window.PE_SYNC?.user) await window.PE_SYNC.setSaved(id, shouldSave);
+    } catch (_) {
+      setLocalSaved(before);
+      alert('문장을 저장하지 못했어요. 네트워크를 확인해 주세요.');
+    }
+    window.dispatchEvent(new Event('pe-sync-updated'));
+    return savedIds().includes(id);
+  }
+  function historyDateButtons(dates, current) {
+    return dates.map(date => `<button class="history-choice ${current === date ? 'active' : ''}" data-date="${date}" aria-pressed="${current === date}"><span class="history-date-line"><strong>${formatDate(date)}</strong><span>복습 횟수: ${reviewCount(date)}회</span></span><span class="history-topic-en">${escape(lessons[date].topic)}</span><span class="history-topic-ko">${escape(lessons[date].topicKo)}</span></button>`).join('');
+  }
+  function historyWeekDates(date) {
+    return Object.keys(lessons).filter(candidate => candidate < today && candidate.slice(0, 7) === date.slice(0, 7) && weekStart(candidate) === weekStart(date)).sort();
+  }
+  function renderHistory() {
+    const lastMonth = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+    const previousMonth = lastMonth.toISOString().slice(0, 7);
+    const allDates = Object.keys(lessons).filter(date => date < today).sort();
+    const previousMonths = [...new Set(allDates.map(date => date.slice(0, 7)).filter(month => month < today.slice(0, 7)))].sort().reverse();
+    if (!previousMonths.includes(historyPreviousMonth)) historyPreviousMonth = previousMonths[0] || previousMonth;
+    const selectedMonth = historyScope === 'previous' ? historyPreviousMonth : today.slice(0, 7);
+    const scopeDates = allDates.filter(date => date.startsWith(selectedMonth) && (historyScope !== 'week' || weekStart(date) === weekStart(today)));
+    const weeks = [...new Set(scopeDates.map(weekStart))];
+    if (!weeks.includes(historyWeek)) historyWeek = weeks[0] || null;
+    const dates = scopeDates.filter(date => weekStart(date) === historyWeek);
+    if (!dates.includes(historyDate)) historyDate = null;
+    const lesson = lessons[historyDate];
+    const scopeNames = {week:'이번 주',month:'이번 달',previous:'이전 달'};
+    home.innerHTML = `<div class="lesson-card history-card">
+      <div class="lesson-head"><div><p class="kicker">PAST REVIEW</p><h2>과거 복습</h2></div><span class="badge">${scopeDates.length} DAYS</span></div>
+      <p class="lesson-desc">날짜를 고르거나 랜덤 학습을 시작하세요. 표현 퀴즈부터 문장 완성까지 이어집니다.</p>
+      <button class="btn alt solo-action" id="savedSentencesButton">저장한 문장 보기 · ${savedEntries().length}개</button>
+      <div class="history-scopes" role="group" aria-label="복습 기간">${Object.entries(scopeNames).map(([key,name]) => `<button class="history-scope ${historyScope === key ? 'active' : ''}" data-scope="${key}" aria-pressed="${historyScope === key}">${name}</button>`).join('')}</div>
+      <button class="btn history-random" id="randomReview" ${scopeDates.length ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">이 기간에서 복습 횟수가 가장 적은 날짜를 골라요.</p>
+      ${historyScope === 'previous' && previousMonths.length ? `<div class="history-step"><h3>이전 달 선택</h3><div class="history-options history-months">${previousMonths.map(month => `<button class="history-choice ${historyPreviousMonth === month ? 'active' : ''}" data-month="${month}" aria-pressed="${historyPreviousMonth === month}">${month.slice(0, 4)}년 ${Number(month.slice(5))}월</button>`).join('')}</div></div>` : ''}
+      ${weeks.length ? `<div class="history-step"><h3>주차 선택</h3><div class="history-options">${weeks.map(week => `<button class="history-choice ${historyWeek === week ? 'active' : ''}" data-week="${week}" aria-pressed="${historyWeek === week}">${weekLabel(week, selectedMonth, scopeDates.filter(date => weekStart(date) === week))}</button>`).join('')}</div></div>
+      <div class="history-step"><h3>날짜 선택</h3><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>` : `<div class="empty">${historyScope === 'previous' ? '이전 달 자료는 아직 사이트에 추가되지 않았어요.' : '이 기간에 복습할 자료가 없어요.'}</div>`}
+      ${lesson ? `<div class="history-detail"><p class="kicker">${escape(formatDate(historyDate))} REVIEW<span class="review-count-label">복습 횟수: ${reviewCount(historyDate)}회</span></p><h2>${escape(lesson.topic)}</h2><h3>${escape(lesson.topicKo)}</h3>${episodeAction(historyDate)}
+        <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
+        <div class="review-actions">
+        <button class="btn history-dialog-open" data-action="reviewJourney">표현 복습하기</button>
+        <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
+        <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
+        </div>
+        <div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>
+      </div>` : ''}
+    </div>`;
+    home.querySelectorAll('[data-scope]').forEach(button => button.addEventListener('click', () => { historyScope = button.dataset.scope; historyWeek = null; historyDate = null; renderHome(); }));
+    home.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => { historyPreviousMonth = button.dataset.month; historyWeek = null; historyDate = null; renderHome(); }));
+    document.getElementById('randomReview')?.addEventListener('click', () => {
+      if (!scopeDates.length) return;
+      const fewest = Math.min(...scopeDates.map(reviewCount));
+      const candidates = scopeDates.filter(date => reviewCount(date) === fewest);
+      historyDate = candidates[Math.floor(Math.random() * candidates.length)];
+      historyWeek = weekStart(historyDate);
+      showRandomSelection(historyDate);
+    });
+    document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
+    home.querySelectorAll('[data-week]').forEach(button => button.addEventListener('click', () => { historyWeek = button.dataset.week; historyDate = null; renderHome(); }));
+    home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; renderHome(); document.querySelector('.history-detail')?.scrollIntoView({block:'start',behavior:'smooth'}); }));
+    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, historyDate)));
+  }
+  function showSavedSentences() {
+    const entries = savedEntries();
+    clearTimers();
+    state = {mode: 'savedList', origin: 'saved', date: entries[0]?.date || today};
+    document.body.classList.add('is-playing');
+    home.classList.add('hidden'); game.classList.remove('hidden');
+    game.innerHTML = `<div class="game-card saved-list"><p class="kicker">SAVED SENTENCES</p><h2>저장한 문장 · ${entries.length}개</h2><p class="hint">다시 연습할 문장을 모아 두었어요.</p>${entries.length ? '<button class="btn solo-action" id="reviewSavedButton">저장한 문장 연습하기</button>' : '<div class="empty">아직 저장한 문장이 없어요. 문장 완성에서 모범답안을 본 뒤 저장할 수 있어요.</div>'}<div class="saved-items">${entries.map(entry => `<div class="saved-item"><span>${escape(formatDate(entry.date))} · ${escape(entry.group)} · ${escape(lessons[entry.date].topic)}</span><p class="saved-ko">${escape(entry.contextKo)}</p><p class="saved-en">${escape(entry.sentence.replace('___', entry.answer))}</p><button class="text-button" data-unsave="${escape(entry.id)}">저장 해제</button></div>`).join('')}</div><button class="btn alt solo-action" id="savedBackButton">과거 복습으로</button></div>`;
+    document.getElementById('reviewSavedButton')?.addEventListener('click', startSavedReview);
+    document.getElementById('savedBackButton').addEventListener('click', showHome);
+    game.querySelectorAll('[data-unsave]').forEach(button => button.addEventListener('click', async () => { await toggleSaved(button.dataset.unsave); showSavedSentences(); }));
+    window.scrollTo(0, 0);
+  }
+  function startSavedReview() {
+    const entries = savedEntries();
+    if (!entries.length) return showSavedSentences();
+    clearTimers();
+    state = {mode: 'practice', origin: 'saved', date: entries[0].date, index: 0, score: 0, locked: false, seconds: 10, practicePhase: 'compose', practiceItems: entries, guidedReview: false};
+    renderGame();
+    window.scrollTo(0, 0);
+  }
+  function showRandomSelection(date) {
+    const lesson = lessons[date];
+    clearTimers();
+    state = {mode: 'randomSelection', origin: 'history', date};
+    document.body.classList.add('is-playing');
+    home.classList.add('hidden'); game.classList.remove('hidden');
+    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p><p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart">표현 복습하기</button><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
+    document.getElementById('randomStart').addEventListener('click', () => start('reviewJourney', date));
+    document.getElementById('randomBack').addEventListener('click', showHome);
+    window.scrollTo(0, 0);
+  }
+
+  function renderDialog(lesson) {
+    const englishText = lesson.dialogEn.replace(/^Article:\s*\n/i, '');
+    const englishTurns = englishText.split(/\n\s*\n/);
+    const koreanTurns = lesson.dialogKo.split(/\n\s*\n/);
+    const isArticle = !englishText.includes('\n');
+    const spokenText = englishTurns.map(turn => turn.includes('\n') ? turn.slice(turn.indexOf('\n') + 1) : turn).join(' ');
+    const words = (spokenText.match(/[A-Za-z]+(?:[’'-][A-Za-z]+)*/g) || []).length;
+    const target = Math.ceil(words * 60 / 150);
+    const kind = isArticle ? '글' : '대화문';
+    const highlight = line => {
+      const matches = (lesson.dialogMarks || []).map(mark => ({ ...mark, at: line.indexOf(mark.text) })).filter(mark => mark.at >= 0).sort((a, b) => a.at - b.at);
+      let html = '';
+      let cursor = 0;
+      for (const mark of matches) {
+        if (mark.at < cursor) continue;
+        html += escape(line.slice(cursor, mark.at));
+        html += `<span class="mark mark-${mark.kind}">${escape(mark.text)}</span>`;
+        cursor = mark.at + mark.text.length;
+      }
+      return html + escape(line.slice(cursor));
+    };
+    const turns = englishTurns.map((turn, index) => {
+      const split = turn.indexOf('\n');
+      const korean = koreanTurns[index] || '';
+      if (isArticle) return `<div class="dialog-turn article"><p>${highlight(turn)}</p><div class="turn-translation hidden" lang="ko"><p>${escape(korean)}</p></div></div>`;
+      const koreanSplit = korean.indexOf('\n');
+      return `<div class="dialog-turn"><strong>${escape(turn.slice(0, split))}</strong><p>${highlight(turn.slice(split + 1))}</p><div class="turn-translation hidden" lang="ko"><span>${escape(korean.slice(0, koreanSplit))}</span><p>${escape(korean.slice(koreanSplit + 1))}</p></div></div>`;
+    }).join('');
+    return `<div class="reading-card" data-target="${target}" data-words="${words}" data-kind="${kind}">
+      <div class="reading-head"><div><p class="kicker">QUICK READ · ${words} WORDS</p><h3>${kind} 빠르게 읽기</h3></div></div>
+      <p class="reading-note">${readingNote(target, kind)}</p>
+      <div class="reading-sticky"><div class="reading-metrics"><div class="reading-metric elapsed"><span class="metric-label">경과 시간</span><strong><span id="readingTime">0</span><small>초</small></strong><span id="readingStatus" class="metric-status">준비</span></div><div class="reading-metric"><span class="metric-label">150 WPM 목표</span><strong>${target}<small>초 이내</small></strong></div><div class="reading-metric"><span class="metric-label">200 WPM 비교</span><strong>${Math.ceil(words * 60 / 200)}<small>초 이내</small></strong></div></div><div class="reading-actions"><button class="btn" id="readingButton">읽기 시작</button><button class="btn alt" id="readingReset">다시 측정</button></div></div>
+      <div class="mark-legend"><span><b class="legend-bold">Aa</b> Power Expression</span><span><b class="legend-pattern">Aa</b> Power Pattern</span><span><b class="legend-vocab">Aa</b> Power Vocab</span></div>
+      <div class="dialog-body" lang="en">${turns}</div>
+      <button class="btn reading-finish" id="readingFinish">읽기 완료</button>
+      <button class="translation-toggle" id="translationToggle" aria-expanded="false">한국어 해석 보기</button>
+    </div>`;
+  }
+  function readingNote(target, kind) {
+    return `${target}초 이내에 영어 ${kind}을 끝까지 읽어 보세요. ${kind === '글' ? '' : '화자 이름을 제외한 '}영어 단어 수를 기준으로 150 WPM과 200 WPM 시간을 각각 계산했어요.`;
+  }
+  function toggleTranslation() {
+    const button = document.getElementById('translationToggle');
+    const expanded = button.getAttribute('aria-expanded') === 'true';
+    button.setAttribute('aria-expanded', String(!expanded));
+    button.textContent = expanded ? '한국어 해석 보기' : '한국어 해석 접기';
+    document.querySelectorAll('.turn-translation').forEach(turn => turn.classList.toggle('hidden', expanded));
+  }
+  function updateReading() {
+    if (readingStart !== null) readingElapsed = (performance.now() - readingStart) / 1000;
+    const time = document.getElementById('readingTime');
+    const status = document.getElementById('readingStatus');
+    if (!time || !status) return;
+    time.textContent = String(Math.ceil(readingElapsed));
+    const target = Number(document.querySelector('.reading-card')?.dataset.target || 0);
+    const nativeTarget = Math.ceil(Number(document.querySelector('.reading-card')?.dataset.words || 0) * 60 / 200);
+    const nativeProgress = nativeTarget ? readingElapsed / nativeTarget : 0;
+    const elapsedMetric = time.closest('.reading-metric');
+    elapsedMetric.classList.toggle('near-native', !readingCompleted && nativeProgress >= .75 && nativeProgress < .9);
+    elapsedMetric.classList.toggle('native-urgent', !readingCompleted && nativeProgress >= .9);
+    status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= nativeTarget ? '200 WPM 달성!' : readingElapsed <= target ? '150 WPM 달성!' : '읽기 완료' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
+    status.classList.toggle('over', readingElapsed > target);
+  }
+  function toggleReading() {
+    if (readingCompleted) return;
+    const button = document.getElementById('readingButton');
+    if (readingStart === null) {
+      readingStart = performance.now() - readingElapsed * 1000;
+      readTicker = setInterval(updateReading, 100);
+      button.textContent = '일시정지';
+    } else {
+      updateReading(); clearInterval(readTicker); readTicker = null; readingStart = null;
+      button.textContent = '이어 읽기'; updateReading();
+    }
+  }
+  function resetReading() {
+    clearInterval(readTicker); readTicker = null; readingStart = null; readingElapsed = 0; readingCompleted = false;
+    document.getElementById('readingButton').textContent = '읽기 시작';
+    document.getElementById('readingButton').disabled = false;
+    document.getElementById('readingFinish').textContent = '읽기 완료';
+    updateReading();
+  }
+  function finishReading() {
+    if (state?.mode === 'previewRead' && readingCompleted) {
+      if (state.origin === 'history' || state.origin === 'review') { state.mode = 'practice'; state.practicePhase = 'compose'; }
+      else state.mode = 'previewDone';
+      state.index = 0; renderGame();
+      game.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (readingStart !== null) updateReading();
+    clearInterval(readTicker); readTicker = null; readingStart = null; readingCompleted = true;
+    document.getElementById('readingButton').disabled = true;
+    document.getElementById('readingFinish').textContent = state?.mode === 'previewRead' ? state.origin === 'preview' ? '예습 마치기' : '문장 완성 시작' : '읽기 완료 ✓';
+    updateReading();
+  }
+
+  function start(mode, date) {
+    if (!lessons[date]) return;
+    clearTimers();
+    state = { mode: mode === 'skim' ? 'flash' : mode === 'historyQuiz' || mode === 'reviewJourney' && activeTab === 'history' ? 'previewQuiz' : mode === 'reviewJourney' ? 'recall' : mode, origin: activeTab, date, index: 0, score: 0, locked: false, seconds: 10, quizAnswers: [], reviewSeconds: 30, practicePhase: 'compose', quizPhase: 'think', flashOnly: mode === 'skim', detailsFromQuiz: false, guidedReview: mode === 'reviewJourney' };
+    document.body.classList.add('is-playing');
+    home.classList.add('hidden'); game.classList.remove('hidden');
+    renderGame();
+    window.scrollTo(0, 0);
+  }
+  function orderedOptions(correct, items, index) {
+    const others = items.map(item => item.en).filter(value => value !== correct);
+    const order = [2, 4, 1, 3, 0][index % 5];
+    others.splice(order, 0, correct);
+    return others;
+  }
+  function header(label, count, total = 5) {
+    return `<div class="game-top"><span class="game-label">${label} · ${count} / ${total}</span><button class="text-button" id="backButton">나가기</button></div><div class="progress"><span style="width:${count * 100 / total}%"></span></div>`;
+  }
+  function renderGame() {
+    if (!state) return;
+    clearTimers();
+    const { mode, date, index } = state;
+    const lesson = lessons[date];
+    if (mode === 'flash' && index >= 5) { state.mode = state.flashOnly ? 'skimDone' : 'previewQuiz'; state.index = 0; return renderGame(); }
+    if (mode === 'skimDone') return renderSkimDone();
+    if (mode === 'previewQuiz' && index >= 5) { state.mode = 'quizReview'; state.index = 0; return renderGame(); }
+    if (mode === 'quizReview') return renderQuizReview(lesson);
+    if (mode === 'previewDone') return renderPreviewDone();
+    if (mode === 'previewRead') {
+      game.innerHTML = `<div class="game-card"><div class="game-top"><span class="game-label">${state.origin === 'history' ? '과거 복습' : state.origin === 'review' ? '오늘 복습' : '예습'} · 대화문 읽기</span><button class="text-button" id="backButton">나가기</button></div><p class="hint">익힌 표현이 대화문에서 어떻게 쓰이는지 찾아보세요.</p>${renderDialog(lesson)}</div>`;
+      document.getElementById('backButton').addEventListener('click', showHome);
+      document.getElementById('readingButton').addEventListener('click', toggleReading);
+      document.getElementById('readingReset').addEventListener('click', resetReading);
+      document.getElementById('readingFinish').addEventListener('click', finishReading);
+      document.getElementById('translationToggle').addEventListener('click', toggleTranslation);
+      game.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (mode === 'dialogOnly') {
+      game.innerHTML = `<div class="game-card"><div class="game-top"><span class="game-label">${escape(formatDate(date))} · 대화문</span><button class="text-button" id="backButton">나가기</button></div>${renderDialog(lesson)}</div>`;
+      document.getElementById('backButton').addEventListener('click', showHome);
+      document.getElementById('readingButton').addEventListener('click', toggleReading);
+      document.getElementById('readingReset').addEventListener('click', resetReading);
+      document.getElementById('readingFinish').addEventListener('click', finishReading);
+      document.getElementById('translationToggle').addEventListener('click', toggleTranslation);
+      game.scrollIntoView({ block: 'start' });
+      return;
+    }
+    if (mode === 'details') return renderDetails(lesson);
+    if (mode === 'practice') return renderPractice(lesson);
+    if (index >= 5) return renderResult();
+    const item = lesson.items[index];
+    if (mode === 'flash') {
+      const duration = state.flashOnly ? 5 : 10;
+      game.innerHTML = `<div class="game-card">${header(state.flashOnly ? '표현 빠르게 훑어보기' : '표현 익히기', index + 1)}<p class="study-intro">영어 표현과 뜻을 기억해 보세요.</p><div class="flash-word"><strong>${escape(item.en)}</strong><span>${escape(item.ko)}</span></div><div class="timer-line"><span id="timer" class="timer-ring">${duration}</span><span class="muted">초 뒤 다음 표현</span></div><button class="btn alt" id="skipFlash">${index === 4 ? state.flashOnly ? '훑어보기 마치기' : '복습 퀴즈로' : '다음 표현'}</button></div>`;
+      document.getElementById('backButton').addEventListener('click', showHome);
+      document.getElementById('skipFlash').addEventListener('click', next);
+      startTimer(next, duration);
+      return;
+    }
+    const correct = item.en;
+    const options = orderedOptions(correct, lesson.items, index);
+    const label = mode === 'previewQuiz' ? state.origin === 'history' ? '과거 복습 퀴즈' : '예습 확인' : '표현 퀴즈';
+    const thinking = state.quizPhase === 'think';
+    game.innerHTML = `<div class="game-card">${header(label, index + 1)}<div class="quiz-sticky"><span>${thinking ? '영어 표현 떠올리기' : '선택 시간'}</span><strong id="timer">5</strong><span>초</span></div><div class="question">이 뜻에 맞는 영어 표현은?</div><div class="meaning-prompt">${escape(item.ko)}</div>
+      ${thinking ? '<p class="quiz-think-note">선택지를 보기 전에 영어 표현을 머릿속으로 떠올려 보세요.</p><button class="btn alt quiz-show-options" id="showOptions">선지 보기</button>' : `<div class="options">${options.map((option, n) => `<button class="option" data-value="${escape(option)}"><span class="muted">${n + 1}. </span>${escape(option)}</button>`).join('')}</div><p class="quick-quiz-note">선택하면 바로 다음 문제로 넘어갑니다. 정답은 다섯 문제를 마친 뒤 확인하세요.</p>`}</div>`;
+    document.getElementById('backButton').addEventListener('click', showHome);
+    document.getElementById('showOptions')?.addEventListener('click', () => { state.quizPhase = 'choose'; renderGame(); });
+    game.querySelectorAll('.option').forEach(button => button.addEventListener('click', () => answer(button, correct)));
+    if (thinking) startTimer(() => { state.quizPhase = 'choose'; renderGame(); }, 5);
+    else startTimer(() => answer(null, correct), 5);
+  }
+  function renderSkimDone() {
+    game.innerHTML = `<div class="game-card"><p class="kicker">EXPRESSIONS COMPLETE</p><h2>표현 5개를 훑어봤어요</h2><p class="hint">이제 영어 표현이 떠오르는지 퀴즈로 확인해 보세요.</p><button class="btn solo-action" id="startQuiz">표현 퀴즈 풀기</button><button class="btn alt solo-action" id="homeButton">복습 화면으로</button></div>`;
+    document.getElementById('startQuiz').addEventListener('click', () => start(state.origin === 'history' ? 'historyQuiz' : 'recall', state.date));
+    document.getElementById('homeButton').addEventListener('click', showHome);
+  }
+  function renderDetailLines(text, reorderExamples = false) {
+    let lines = text.split(/\n+/).map(line => line.trim()).filter(Boolean);
+    lines = lines.reduce((result, line) => {
+      if (result.length && /^[A-Z]\s*[:：]$/.test(result[result.length - 1])) result[result.length - 1] += ` ${line}`;
+      else result.push(line);
+      return result;
+    }, []);
+    if (reorderExamples) {
+      lines = lines.flatMap(line => {
+        const mixed = line.match(/^(.+?[가-힣][^A-Za-z]*?)\s+([A-Za-z][\s\S]*)$/);
+        return mixed ? [mixed[1], mixed[2]] : [line];
+      });
+      const groups = [];
+      for (const line of lines) {
+        const language = /[가-힣]/.test(line) ? 'ko' : 'en';
+        const last = groups[groups.length - 1];
+        const startsNewDialogue = /^A\s*[:：]/i.test(line) && last?.lines.some(entry => /^A\s*[:：]/i.test(entry));
+        if (last?.language === language && !startsNewDialogue) last.lines.push(line);
+        else groups.push({language, lines: [line]});
+      }
+      lines = [];
+      for (let i = 0; i < groups.length; i += 1) {
+        if (groups[i + 1] && groups[i].language !== groups[i + 1].language) {
+          const english = groups[i].language === 'en' ? groups[i] : groups[i + 1];
+          const korean = groups[i].language === 'ko' ? groups[i] : groups[i + 1];
+          lines.push(...english.lines, ...korean.lines); i += 1;
+        } else lines.push(...groups[i].lines);
+      }
+    }
+    return `<div class="detail-lines">${lines.map(line => {
+      const value = line.replace(/^(?:예문\s*\d+|문맥 예문|문맥 해석):\s*/, '').trim();
+      if (!value) return '';
+      const language = /[가-힣]/.test(value) ? 'korean' : 'english';
+      return `<p class="detail-line ${language}">${escape(value)}</p>`;
+    }).join('')}</div>`;
+  }
+  function renderDetails(lesson) {
+    const details = lesson.details || [];
+    if (state.index >= details.length) {
+      game.innerHTML = `<div class="game-card"><p class="kicker">DETAILS COMPLETE</p><h2>표현 5개를 살펴봤어요</h2><p class="hint">이제 익힌 표현이 대화문에서 어떻게 쓰이는지 읽어 보세요.</p><button class="btn solo-action" id="detailsDialogButton">대화문으로 가기</button><button class="btn alt solo-action" id="againDetails">다시 보기</button><button class="btn alt solo-action" id="homeButton">학습 선택으로</button></div>`;
+      document.getElementById('detailsDialogButton').addEventListener('click', () => {
+        state.mode = state.detailsFromQuiz ? 'previewRead' : 'dialogOnly';
+        readingElapsed = 0; readingCompleted = false; renderGame();
+      });
+      document.getElementById('againDetails').addEventListener('click', () => { state.index = 0; renderGame(); });
+      document.getElementById('homeButton').addEventListener('click', showHome);
+      return;
+    }
+    const detail = details[state.index];
+    const isLastDetail = state.index === details.length - 1;
+    const typeName = {expression:'POWER EXPRESSION', pattern:'POWER PATTERN', vocab:'POWER VOCAB'}[detail.type];
+    const body = detail.explanation.replace(/^뜻:\s*.*$/m, '').trim();
+    game.innerHTML = `<div class="game-card detail-card">${header('표현 자세히 보기', state.index + 1)}
+      <div class="quiz-sticky"><span>자세히 읽기</span><strong id="timer">40</strong><span>초</span></div>
+      <p class="detail-type">${typeName}</p><h2>${escape(detail.en)}</h2><p class="detail-meaning">${escape(detail.ko)}</p>
+      ${body ? `<div class="detail-block"><h3>뜻과 사용법</h3>${renderDetailLines(body)}</div>` : ''}
+      ${detail.examples ? `<div class="detail-block"><h3>예문</h3>${renderDetailLines(detail.examples, detail.type === 'pattern')}</div>` : ''}
+      ${isLastDetail && state.origin === 'history' ? '<p class="hint hidden" id="detailTimeoutNote">시간이 끝났어요. 아래 버튼을 눌러 대화문으로 넘어가세요.</p>' : ''}
+      <button class="btn detail-next" id="nextDetail">${isLastDetail ? state.guidedReview || state.origin === 'history' ? '대화문으로 가기' : '자세히 보기 마치기' : '다음 표현'}</button>
+      <div class="detail-picker"><h3>다른 표현 선택</h3><div class="detail-options">${details.map((entry, index) => `<button class="detail-choice ${index === state.index ? 'active' : ''}" data-detail-index="${index}" aria-current="${index === state.index ? 'true' : 'false'}"><span>${index + 1}</span>${escape(entry.en)}</button>`).join('')}</div></div>
+    </div>`;
+    document.getElementById('backButton').addEventListener('click', showHome);
+    const advance = () => {
+      if (isLastDetail && state.origin === 'history') {
+        state.mode = state.guidedReview ? 'previewRead' : 'dialogOnly';
+        readingElapsed = 0; readingCompleted = false;
+      } else {
+        state.index += 1;
+        if (state.guidedReview && state.index >= details.length) { state.mode = 'previewRead'; readingElapsed = 0; readingCompleted = false; }
+      }
+      renderGame(); game.scrollIntoView({block:'start'});
+    };
+    document.getElementById('nextDetail').addEventListener('click', advance);
+    game.querySelectorAll('[data-detail-index]').forEach(button => button.addEventListener('click', () => {
+      state.index = Number(button.dataset.detailIndex); renderGame(); game.scrollIntoView({block:'start'});
+    }));
+    startTimer(() => {
+      if (isLastDetail && state.origin === 'history') document.getElementById('detailTimeoutNote')?.classList.remove('hidden');
+      else advance();
+    }, 40);
+  }
+  function renderPractice(lesson) {
+    const items = state.practiceItems || lesson.practiceItems || lesson.items;
+    if (state.index >= items.length) return renderPracticeDone();
+    const item = items[state.index];
+    const phase = state.practicePhase;
+    const isCompose = phase === 'compose';
+    const model = item.sentence.replace('___', item.answer);
+    const isSaved = savedIds().includes(item.id);
+    game.innerHTML = `<div class="game-card">${header(state.origin === 'saved' ? '저장한 문장 복습' : '문장 완성', state.index + 1, items.length)}
+      ${isCompose ? '<div class="quiz-sticky"><span>문장 만들기</span><strong id="timer">10</strong><span>초</span></div>' : ''}
+      <p class="practice-source">${state.origin === 'saved' ? `${escape(formatDate(item.date))} · ` : ''}${escape(item.group || '표현 예문')}</p>
+      <p class="sentence-translation-label">문장 해석</p><div class="sentence-meaning">${escape(item.contextKo)}</div>
+      ${phase === 'answer' ? `<div class="practice-expression"><span>사용한 표현</span><strong>${escape(item.en)}</strong></div>` : ''}
+      ${isCompose ? '<p class="practice-instruction">해석을 보고 영어 문장을 소리 내어 만들어 보세요. 영어 문장과 표현은 모범답안에서 확인할 수 있어요.</p><button class="btn alt practice-action" id="showModel">모범답안 보기</button>' : ''}
+      ${phase === 'answer' ? `<div class="practice-model"><span>모범답안</span><p>${escape(model)}</p></div><button class="btn alt practice-save ${isSaved ? 'is-saved' : ''}" id="saveSentence" aria-pressed="${isSaved}">${isSaved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장'}</button><p class="practice-instruction">내가 만든 문장과 비교해 보세요.</p><button class="btn practice-action" id="nextPractice">${state.index === items.length - 1 ? '연습 마치기' : '다음 문장'}</button>` : ''}
+    </div>`;
+    document.getElementById('backButton').addEventListener('click', showHome);
+    document.getElementById('showModel')?.addEventListener('click', () => { state.practicePhase = 'answer'; renderGame(); });
+    document.getElementById('saveSentence')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const saved = await toggleSaved(item.id);
+      button.classList.toggle('is-saved', saved);
+      button.setAttribute('aria-pressed', String(saved));
+      button.textContent = saved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장';
+      button.disabled = false;
+    });
+    document.getElementById('nextPractice')?.addEventListener('click', () => { state.index += 1; state.practicePhase = 'compose'; renderGame(); });
+    if (isCompose) startTimer(() => { state.practicePhase = 'answer'; renderGame(); }, 10);
+  }
+  function renderPracticeDone() {
+    const total = state.practiceItems?.length || lessons[state.date].practiceItems?.length || lessons[state.date].items.length;
+    if (state.guidedReview && !state.reviewRecorded) {
+      state.reviewRecorded = true;
+      if (window.PE_SYNC?.user && window.PE_SYNC?.ready) {
+        window.PE_SYNC.record(state.date).catch(() => {});
+      } else {
+        try { localStorage.setItem(`pe:reviewCount:${state.date}`, String(reviewCount(state.date) + 1)); } catch (_) {}
+      }
+    }
+    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p><div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    document.getElementById('retry').addEventListener('click', () => state.origin === 'saved' ? startSavedReview() : start('practice', state.date));
+    document.getElementById('homeButton').addEventListener('click', showHome);
+    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
+  }
+  function renderAnswerRows(lesson) {
+    return lesson.items.map((item, index) => {
+      const chosen = state.quizAnswers[index]?.chosen;
+      const right = chosen === item.en;
+      return `<div class="review-row ${right ? 'is-right' : 'is-wrong'}"><div class="review-row-top"><span>${index + 1}. ${escape(item.ko)}</span><strong>${right ? '정답' : '오답'}</strong></div><p>내 선택: ${escape(chosen || '시간 초과')}</p><p>정답: <b>${escape(item.en)}</b></p></div>`;
+    }).join('');
+  }
+  function renderScoreSummary() {
+    return `<div class="review-summary"><strong>${state.score} / 5</strong><span>정답 ${state.score}개 · 오답 ${5 - state.score}개</span></div>`;
+  }
+  function renderQuizReview(lesson) {
+    try { const key = `pe:${state.date}:${state.origin === 'history' ? 'historyQuiz' : 'previewQuiz'}`; localStorage.setItem(key, String(Math.max(Number(localStorage.getItem(key) || 0), state.score))); } catch (_) {}
+    game.innerHTML = `<div class="game-card"><div class="game-top"><span class="game-label">표현 퀴즈 결과</span><button class="text-button" id="backButton">나가기</button></div>${renderScoreSummary()}<div class="review-countdown"><b id="reviewSeconds">${state.reviewSeconds}</b>초 뒤 표현 자세히 보기로 자동 이동합니다.</div><div class="review-list">${renderAnswerRows(lesson)}</div><button class="btn review-next" id="quizNextButton">표현 자세히 보기</button>${state.origin === 'history' ? '<button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}</div>`;
+    document.getElementById('backButton').addEventListener('click', showHome);
+    document.getElementById('quizNextButton').addEventListener('click', openAfterQuiz);
+    document.getElementById('quizDialogButton')?.addEventListener('click', openQuizDialog);
+    ticker = setInterval(() => {
+      if (!state || state.mode !== 'quizReview') return;
+      state.reviewSeconds -= 1;
+      if (state.reviewSeconds <= 0) { clearInterval(ticker); ticker = null; openAfterQuiz(); }
+      else document.getElementById('reviewSeconds').textContent = String(state.reviewSeconds);
+    }, 1000);
+    game.scrollIntoView({ block: 'start' });
+  }
+  function openAfterQuiz() {
+    if (!state || state.mode !== 'quizReview' && !(state.mode === 'recall' && state.index >= 5)) return;
+    state.mode = 'details'; state.index = 0; state.detailsFromQuiz = true;
+    renderGame(); game.scrollIntoView({block:'start'});
+  }
+  function openQuizDialog() {
+    if (!state || state.mode !== 'quizReview' && !(state.mode === 'recall' && state.index >= 5)) return;
+    state.mode = 'previewRead'; state.index = 0; readingElapsed = 0; readingCompleted = false;
+    renderGame(); game.scrollIntoView({block:'start'});
+  }
+  function renderPreviewDone() {
+    const isHistory = state.origin === 'history';
+    game.innerHTML = `<div class="game-card"><p class="kicker">${isHistory ? 'REVIEW' : 'PREVIEW'} COMPLETE</p><h2>${isHistory ? `${escape(formatDate(state.date))} 복습 완료!` : '내일 예습 완료!'}</h2><p class="score">${state.score}<small> / 5</small></p><p class="hint">표현 퀴즈와 표현 상세 보기, 대화문 읽기를 마쳤어요.</p><div class="actions"><button class="btn" id="retry">${isHistory ? '다시 복습하기' : '다시 예습하기'}</button><button class="btn alt" id="homeButton">학습 선택으로</button>${isHistory ? '<button class="btn alt" id="practiceButton">문장 완성 연습</button>' : ''}</div>${isHistory ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    document.getElementById('retry').addEventListener('click', () => start(isHistory ? 'skim' : 'flash', state.date));
+    document.getElementById('homeButton').addEventListener('click', showHome);
+    document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', state.date));
+    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
+  }
+  function startTimer(onEnd, seconds = 10) {
+    state.seconds = seconds;
+    ticker = setInterval(() => {
+      if (!state || state.locked) return;
+      state.seconds -= 1;
+      const timer = document.getElementById('timer');
+      if (timer) { timer.textContent = String(state.seconds); timer.classList.toggle('urgent', state.seconds <= 2); timer.closest('.quiz-sticky')?.classList.toggle('urgent', state.seconds <= 2); }
+      if (state.seconds <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
+    }, 1000);
+  }
+  function answer(button, correct) {
+    if (!state || state.locked) return;
+    state.locked = true; clearInterval(ticker); ticker = null;
+    const chosen = button?.dataset.value;
+    const right = chosen === correct;
+    if (right) state.score += 1;
+    state.quizAnswers.push({ chosen: chosen || null, correct });
+    state.index += 1; state.quizPhase = 'think'; state.locked = false; renderGame();
+  }
+  function next() {
+    if (!state) return;
+    clearTimers();
+    state.index += 1; state.locked = false; renderGame();
+  }
+  function renderResult() {
+    clearTimers();
+    const { score, mode, date } = state;
+    const label = mode === 'previewQuiz' ? '내일 예습' : '표현 퀴즈';
+    const key = `pe:${date}:${mode}`;
+    try { const best = Number(localStorage.getItem(key) || 0); localStorage.setItem(key, String(Math.max(best, score))); } catch (_) {}
+    game.innerHTML = `<div class="game-card"><p class="kicker">COMPLETED · ${escape(formatDate(date))}</p><h2>${escape(label)} 완료!</h2>${renderScoreSummary()}${mode === 'recall' ? `<div class="review-countdown"><b id="reviewSeconds">${state.reviewSeconds}</b>초 뒤 표현 자세히 보기로 자동 이동합니다.</div>` : ''}<div class="review-list">${renderAnswerRows(lessons[date])}</div>${mode === 'recall' ? '<button class="btn review-next" id="detailsButton">표현 자세히 보기</button><button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 풀기</button><button class="btn alt" id="homeButton">학습 선택으로</button>${mode === 'recall' ? '<button class="btn alt" id="practiceButton">문장 완성하기</button>' : ''}</div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(date), date)}</div></div>` : ''}</div>`;
+    document.getElementById('detailsButton')?.addEventListener('click', openAfterQuiz);
+    document.getElementById('quizDialogButton')?.addEventListener('click', openQuizDialog);
+    if (mode === 'recall') ticker = setInterval(() => {
+      if (!state || state.mode !== 'recall' || state.index < 5) return;
+      state.reviewSeconds -= 1;
+      if (state.reviewSeconds <= 0) { clearInterval(ticker); ticker = null; openAfterQuiz(); }
+      else document.getElementById('reviewSeconds').textContent = String(state.reviewSeconds);
+    }, 1000);
+    document.getElementById('retry').addEventListener('click', () => start(mode === 'previewQuiz' ? 'flash' : mode, date));
+    document.getElementById('homeButton').addEventListener('click', showHome);
+    document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', date));
+    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
+  }
+  window.addEventListener('pe-sync-updated', () => {
+    if (!state) renderHome();
+    else if (state.mode === 'savedList') showSavedSentences();
+    else if (state.mode === 'practice' && state.index >= (state.practiceItems?.length || lessons[state.date].practiceItems?.length || 5)) renderPracticeDone();
+  });
+  window.addEventListener('pe-lessons-updated', () => {
+    if (window.PE_LESSONS_STATUS !== 'ready' && state) { clearTimers(); state = null; document.body.classList.remove('is-playing'); game.classList.add('hidden'); home.classList.remove('hidden'); }
+    if (!state) renderHome();
+  });
+  window.addEventListener('pe-episodes-updated', () => { if (!state) renderHome(); });
+  renderHome();
+})();

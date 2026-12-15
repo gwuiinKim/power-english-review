@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102d2b">
+  <meta name="description" content="Power English를 빠르게 예습하고 복습하는 학습 사이트입니다.">
+  <title>Power English Review</title>
+  <link rel="icon" href="favicon.svg?v=20261214-25" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=20261215-51">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <div class="brand"><img class="brand-mark" src="favicon.svg?v=20261214-25" width="48" height="48" alt=""><span>POWER<br>ENGLISH <em>REVIEW</em></span></div>
+      <div class="header-tools"><div id="todayLabel" class="date-pill"></div><button id="refreshButton" class="refresh-button" type="button" aria-label="새로고침" title="새로고침">↻</button></div>
+    </header>
+
+    <main>
+      <div id="syncPanel" class="sync-panel" hidden></div>
+
+      <section class="intro">
+        <div><p class="eyebrow">YOUR DAILY ENGLISH ROUTINE</p><h1>Power English<br><i>내용을 빠르게</i><br>복습해보아요.</h1><p class="intro-copy">내일 예습부터 오늘·과거 복습까지, 하루 다섯 표현을 가볍게.</p></div>
+      </section>
+
+      <nav class="tabs" aria-label="학습 모드">
+        <button class="tab active" data-tab="review" aria-selected="true">오늘 복습</button>
+        <button class="tab" data-tab="preview" aria-selected="false">내일 예습</button>
+        <button class="tab" data-tab="history" aria-selected="false">과거 복습</button>
+      </nav>
+
+      <section id="home" class="panel"></section>
+      <section id="game" class="panel hidden" aria-live="polite"></section>
+    </main>
+
+    <footer>POWER ENGLISH REVIEW <span>·</span> 하루 다섯 표현, 가볍게 반복하기</footer>
+  </div>
+  <script>window.POWER_ENGLISH_LESSONS = {}; window.PE_LESSONS_STATUS = "loading";</script>
+  <script src="firebase-config.js?v=20261214-26"></script>
+  <script src="ebs-episodes.js?v=20261215-50"></script>
+  <script src="script.js?v=20261215-54"></script>
+  <script type="module" src="firebase-sync.js?v=20261215-54"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 교재 원문과 변환 결과는 공개 저장소에 커밋하지 않는다.
+data.js
+dialogue-marks.js
+monthly-data.js
+monthly-source.js
+november-source.js
+october-source.js
+september-source.js
+sheet-practice-pairs.js
+scripts/validate-practice.cjs
+*-source.js
+private-data/
