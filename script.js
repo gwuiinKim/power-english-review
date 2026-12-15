@@ -285,7 +285,9 @@
     const isArticle = !englishText.includes('\n');
     const spokenText = englishTurns.map(turn => turn.includes('\n') ? turn.slice(turn.indexOf('\n') + 1) : turn).join(' ');
     const words = (spokenText.match(/[A-Za-z]+(?:[’'-][A-Za-z]+)*/g) || []).length;
-    const target = Math.ceil(words * 60 / 200);
+    const target = Math.ceil(words * 60 / 150);
+    const fastTarget = Math.ceil(words * 60 / 200);
+    const fastMarker = target ? Math.max(0, Math.min(100, (1 - fastTarget / target) * 100)) : 0;
     const kind = isArticle ? '글' : '대화문';
     const highlight = line => {
       const matches = (lesson.dialogMarks || []).map(mark => ({ ...mark, at: line.indexOf(mark.text) })).filter(mark => mark.at >= 0).sort((a, b) => a.at - b.at);
@@ -306,10 +308,10 @@
       const koreanSplit = korean.indexOf('\n');
       return `<div class="dialog-turn"><strong>${escape(turn.slice(0, split))}</strong><p>${highlight(turn.slice(split + 1))}</p><div class="turn-translation hidden" lang="ko"><span>${escape(korean.slice(0, koreanSplit))}</span><p>${escape(korean.slice(koreanSplit + 1))}</p></div></div>`;
     }).join('');
-    return `<div class="reading-card" data-target="${target}" data-words="${words}" data-kind="${kind}">
+    return `<div class="reading-card" data-target="${target}" data-fast-target="${fastTarget}" data-words="${words}" data-kind="${kind}">
       <div class="reading-head"><div><p class="kicker">QUICK READ · ${words} WORDS</p><h3>${kind} 빠르게 읽기</h3></div></div>
       <p class="reading-note">${readingNote(target, kind)}</p>
-      <div class="reading-sticky"><div class="reading-metrics"><div class="reading-metric elapsed"><span class="metric-label">경과 시간</span><strong><span id="readingTime">0</span><small>초</small></strong><span id="readingStatus" class="metric-status">준비</span></div><div class="reading-metric"><span class="metric-label">200 WPM 목표</span><strong>${target}<small>초 이내</small></strong></div></div><div class="reading-gauge" id="readingGauge" role="progressbar" aria-label="목표 시간 남은 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="목표 시간 ${target}초 남음"><span id="readingGaugeFill"></span></div><div class="reading-actions"><button class="btn" id="readingButton">읽기 시작</button><button class="btn alt" id="readingReset">다시 측정</button></div></div>
+      <div class="reading-sticky"><div class="reading-metrics"><div class="reading-metric elapsed"><span class="metric-label">경과 시간</span><strong><span id="readingTime">0</span><small>초</small></strong><span id="readingStatus" class="metric-status">준비</span></div><div class="reading-metric"><span class="metric-label">150 WPM 목표</span><strong>${target}<small>초 이내</small></strong></div><div class="reading-metric"><span class="metric-label">200 WPM 비교</span><strong>${fastTarget}<small>초 이내</small></strong></div></div><div class="reading-gauge" id="readingGauge" role="progressbar" aria-label="150 WPM 목표 시간 남은 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="목표 시간 ${target}초 남음"><span id="readingGaugeFill"></span><i class="reading-gauge-marker" style="left:${fastMarker}%" aria-hidden="true"></i></div><p class="reading-gauge-legend"><span aria-hidden="true">│</span> 200 WPM 기준</p><div class="reading-actions"><button class="btn" id="readingButton">읽기 시작</button><button class="btn alt" id="readingReset">다시 측정</button></div></div>
       <div class="mark-legend"><span><b class="legend-bold">Aa</b> Power Expression</span><span><b class="legend-pattern">Aa</b> Power Pattern</span><span><b class="legend-vocab">Aa</b> Power Vocab</span></div>
       <div class="dialog-body" lang="en">${turns}</div>
       <button class="btn reading-finish" id="readingFinish">읽기 완료</button>
@@ -317,7 +319,7 @@
     </div>`;
   }
   function readingNote(target, kind) {
-    return `${target}초 이내에 영어 ${kind}을 끝까지 읽어 보세요. ${kind === '글' ? '' : '화자 이름을 제외한 '}영어 단어 수를 기준으로 분당 200단어의 목표 시간을 계산했어요.`;
+    return `${target}초 이내에 영어 ${kind}을 끝까지 읽어 보세요. ${kind === '글' ? '' : '화자 이름을 제외한 '}영어 단어 수를 기준으로 150 WPM 목표와 200 WPM 비교 시간을 계산했어요.`;
   }
   function toggleTranslation() {
     const button = document.getElementById('translationToggle');
@@ -333,6 +335,7 @@
     if (!time || !status) return;
     time.textContent = String(Math.ceil(readingElapsed));
     const target = Number(document.querySelector('.reading-card')?.dataset.target || 0);
+    const fastTarget = Number(document.querySelector('.reading-card')?.dataset.fastTarget || 0);
     const nativeProgress = target ? readingElapsed / target : 0;
     const elapsedMetric = time.closest('.reading-metric');
     elapsedMetric.classList.toggle('near-native', !readingCompleted && nativeProgress >= .75 && nativeProgress < .9);
@@ -347,7 +350,7 @@
       gauge.setAttribute('aria-valuenow', String(Math.round(remaining)));
       gauge.setAttribute('aria-valuetext', `목표 시간 ${Math.max(0, Math.ceil(target - readingElapsed))}초 남음`);
     }
-    status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= target ? '200 WPM 목표 달성!' : '목표 시간 초과 · 읽기 완료' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
+    status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= fastTarget ? '200 WPM 달성!' : readingElapsed <= target ? '150 WPM 목표 달성!' : '목표 시간 초과 · 읽기 완료' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
     status.classList.toggle('over', readingElapsed > target);
   }
   function toggleReading() {
