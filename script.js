@@ -217,11 +217,7 @@
     home.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => { historyPreviousMonth = button.dataset.month; historyWeek = null; historyDate = null; renderHome(); }));
     document.getElementById('randomReview')?.addEventListener('click', () => {
       if (!scopeDates.length) return;
-      const fewest = Math.min(...scopeDates.map(reviewCount));
-      const candidates = scopeDates.filter(date => reviewCount(date) === fewest);
-      historyDate = candidates[Math.floor(Math.random() * candidates.length)];
-      historyWeek = weekStart(historyDate);
-      showRandomSelection(historyDate);
+      drawRandomLesson(scopeDates);
     });
     document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
     home.querySelectorAll('[data-week]').forEach(button => button.addEventListener('click', () => { historyWeek = button.dataset.week; historyDate = null; renderHome(); }));
@@ -266,13 +262,28 @@
     renderGame();
     window.scrollTo(0, 0);
   }
-  function showRandomSelection(date) {
+  function randomCandidates(scopeDates) {
+    const available = scopeDates.filter(date => lessons[date]);
+    if (!available.length) return [];
+    const fewest = Math.min(...available.map(reviewCount));
+    return available.filter(date => reviewCount(date) === fewest);
+  }
+  function drawRandomLesson(scopeDates, previousDate = null) {
+    let candidates = randomCandidates(scopeDates);
+    if (previousDate && candidates.length > 1) candidates = candidates.filter(date => date !== previousDate);
+    if (!candidates.length) return;
+    historyDate = candidates[Math.floor(Math.random() * candidates.length)];
+    historyWeek = weekStart(historyDate);
+    showRandomSelection(historyDate, scopeDates);
+  }
+  function showRandomSelection(date, scopeDates) {
     const lesson = lessons[date];
+    const canRedraw = randomCandidates(scopeDates).some(candidate => candidate !== date);
     clearTimers();
     state = {mode: 'randomSelection', origin: 'history', date};
     document.body.classList.add('is-playing');
     home.classList.add('hidden'); game.classList.remove('hidden');
-    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>${episodeAction(date)}<p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart" disabled aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span> 표현 복습하기</button><p class="random-load-error hidden" id="randomLoadError" role="alert"></p><button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
+    game.innerHTML = `<div class="game-card random-selection"><p class="kicker">랜덤 학습 당첨!</p><h2>${escape(formatDate(date))}</h2><h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>${episodeAction(date)}<p class="hint">복습 횟수: ${reviewCount(date)}회</p><button class="btn solo-action" id="randomStart" disabled aria-busy="true"><span class="loading-spinner" aria-hidden="true"></span> 표현 복습하기</button><p class="random-load-error hidden" id="randomLoadError" role="alert"></p><button class="btn alt solo-action" id="randomRedraw" ${canRedraw ? '' : 'disabled'}>다시 랜덤 뽑기</button>${canRedraw ? '' : '<p class="random-redraw-note">이 기간에서 복습 횟수가 가장 적은 날짜가 하나뿐이에요.</p>'}<button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button></div>`;
     const selection = state;
     const startButton = document.getElementById('randomStart');
     const errorMessage = document.getElementById('randomLoadError');
@@ -298,6 +309,7 @@
       startButton.removeAttribute('aria-busy');
     }
     startButton.addEventListener('click', () => ready ? start('reviewJourney', date) : prepareLesson());
+    document.getElementById('randomRedraw').addEventListener('click', () => drawRandomLesson(scopeDates, date));
     document.getElementById('randomBack').addEventListener('click', showHome);
     prepareLesson();
     window.scrollTo(0, 0);
