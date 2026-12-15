@@ -383,6 +383,7 @@
       gauge.setAttribute('aria-valuetext', `목표 시간 ${Math.max(0, Math.ceil(target - readingElapsed))}초 남음`);
     }
     status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= fastTarget ? '200 WPM 달성!' : readingElapsed <= target ? '150 WPM 목표 달성!' : '목표 시간 초과 · 읽기 완료' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
+    if (readingCompleted && readingElapsed > 0) status.textContent += ` · ${Math.ceil(readingElapsed)}초`;
     status.classList.toggle('over', readingElapsed > target);
   }
   function toggleReading() {
@@ -594,7 +595,7 @@
     game.querySelectorAll('[data-detail-index]').forEach(button => button.addEventListener('click', () => {
       state.index = Number(button.dataset.detailIndex); renderGame(); game.scrollIntoView({block:'start'});
     }));
-    startTimer(() => {
+    startDetailTimer(() => {
       if (isLastDetail && state.origin === 'history') document.getElementById('detailTimeoutNote')?.classList.remove('hidden');
       else advance();
     }, 40);
@@ -686,6 +687,27 @@
     document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', state.date));
     game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
   }
+  function startDetailTimer(onEnd, seconds = 40) {
+    const timerState = state;
+    const deadline = performance.now() + seconds * 1000;
+    state.seconds = seconds;
+    ticker = setInterval(() => {
+      if (state !== timerState) return;
+      const remaining = Math.max(0, (deadline - performance.now()) / 1000);
+      state.seconds = Math.ceil(remaining);
+      const timer = document.getElementById('timer');
+      const gauge = document.getElementById('detailGauge');
+      const fill = document.getElementById('detailGaugeFill');
+      if (timer) timer.textContent = String(state.seconds);
+      if (gauge && fill) {
+        fill.style.width = `${remaining / seconds * 100}%`;
+        gauge.setAttribute('aria-valuenow', String(state.seconds));
+        gauge.setAttribute('aria-valuetext', `${state.seconds}초 남음`);
+        gauge.classList.toggle('urgent', remaining <= 10);
+      }
+      if (remaining <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
+    }, 50);
+  }
   function startTimer(onEnd, seconds = 10) {
     state.seconds = seconds;
     ticker = setInterval(() => {
@@ -693,13 +715,6 @@
       state.seconds -= 1;
       const timer = document.getElementById('timer');
       if (timer) { timer.textContent = String(state.seconds); timer.classList.toggle('urgent', state.seconds <= 2); timer.closest('.quiz-sticky')?.classList.toggle('urgent', state.seconds <= 2); }
-      const detailGauge = document.getElementById('detailGauge');
-      if (detailGauge) {
-        document.getElementById('detailGaugeFill').style.width = `${Math.max(0, state.seconds) / 40 * 100}%`;
-        detailGauge.setAttribute('aria-valuenow', String(Math.max(0, state.seconds)));
-        detailGauge.setAttribute('aria-valuetext', `${Math.max(0, state.seconds)}초 남음`);
-        detailGauge.classList.toggle('urgent', state.seconds <= 10);
-      }
       if (state.seconds <= 0) { clearInterval(ticker); ticker = null; onEnd(); }
     }, 1000);
   }
