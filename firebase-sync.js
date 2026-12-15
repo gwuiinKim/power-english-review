@@ -81,6 +81,49 @@ function clearLessons() {
   for (const [date, info] of Object.entries(window.POWER_ENGLISH_CATALOG)) lessons[date] = {...info};
 }
 
+const lessonCachePrefix = 'pe:lessonCache:';
+const lessonCacheLimit = 30;
+function lessonCacheKey(uid, date) { return `${lessonCachePrefix}${uid}:${date}`; }
+function readCachedLesson(uid, date, version) {
+  if (!version) return null;
+  try {
+    const key = lessonCacheKey(uid, date);
+    const entry = JSON.parse(localStorage.getItem(key) || 'null');
+    if (entry?.version !== version || !Array.isArray(entry.lesson?.items) || !Array.isArray(entry.lesson?.practiceItems)) return null;
+    entry.usedAt = Date.now();
+    try { localStorage.setItem(key, JSON.stringify(entry)); } catch (_) {}
+    return entry.lesson;
+  } catch (_) { return null; }
+}
+function cacheLesson(uid, date, version, lesson) {
+  if (!version) return;
+  try {
+    const prefix = `${lessonCachePrefix}${uid}:`;
+    const key = lessonCacheKey(uid, date);
+    const entries = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const existing = localStorage.key(i);
+      if (!existing?.startsWith(prefix) || existing === key) continue;
+      let usedAt = 0;
+      try { usedAt = Number(JSON.parse(localStorage.getItem(existing))?.usedAt) || 0; } catch (_) {}
+      entries.push({key: existing, usedAt});
+    }
+    entries.sort((a, b) => b.usedAt - a.usedAt);
+    entries.slice(lessonCacheLimit - 1).forEach(entry => localStorage.removeItem(entry.key));
+    localStorage.setItem(key, JSON.stringify({version, usedAt: Date.now(), lesson}));
+  } catch (_) { /* Storage may be unavailable or full; continue without persistent cache. */ }
+}
+function clearCachedLessons(uid) {
+  if (!uid) return;
+  try {
+    const prefix = `${lessonCachePrefix}${uid}:`;
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) localStorage.removeItem(key);
+    }
+  } catch (_) {}
+}
+
 async function initializeSync() {
   const version = '13.4.0';
   const [{initializeApp}, authApi, firestoreApi] = await Promise.all([
@@ -114,12 +157,19 @@ async function initializeSync() {
       const existing = window.POWER_ENGLISH_LESSONS[date];
       if (Array.isArray(existing?.items) && Array.isArray(existing?.practiceItems)) return existing;
       if (pendingLessons.has(date)) return pendingLessons.get(date);
+      const cached = readCachedLesson(sync.user.uid, date, window.POWER_ENGLISH_CATALOG[date].version);
+      if (cached) {
+        window.POWER_ENGLISH_LESSONS[date] = {...cached, ...window.POWER_ENGLISH_CATALOG[date]};
+        return window.POWER_ENGLISH_LESSONS[date];
+      }
       const generation = authGeneration;
+      const uid = sync.user.uid;
       const promise = (async () => {
         const snapshot = await firestoreApi.getDoc(firestoreApi.doc(database, 'lessons', date));
         if (generation !== authGeneration) throw new Error('로그인 상태가 변경되었어요.');
         const lesson = snapshot.data();
         if (!snapshot.exists() || !Array.isArray(lesson.items) || !Array.isArray(lesson.practiceItems)) throw new Error('교재 자료가 없거나 올바르지 않아요.');
+        cacheLesson(uid, date, window.POWER_ENGLISH_CATALOG[date].version, lesson);
         window.POWER_ENGLISH_LESSONS[date] = {...lesson, ...window.POWER_ENGLISH_CATALOG[date]};
         return window.POWER_ENGLISH_LESSONS[date];
       })();
@@ -183,6 +233,7 @@ async function initializeSync() {
 
   authApi.onAuthStateChanged(auth, async user => {
     const generation = ++authGeneration;
+    if (sync.user && sync.user.uid !== user?.uid) clearCachedLessons(sync.user.uid);
     pendingLessons.clear();
     clearLessons();
     setLessonStatus(user ? 'loading' : 'signin');

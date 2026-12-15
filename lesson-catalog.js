@@ -1,423 +1,528 @@
-// Public index: dates and titles only. Never include lesson content here.
+// Public index: dates, titles, and content versions only.
 window.POWER_ENGLISH_CATALOG = {
   "2026-09-01": {
     "topic": "Kiwi Adventures: Straight Out of a Movie",
-    "topicKo": "뉴질랜드 모험: 영화 속 한 장면처럼"
+    "topicKo": "뉴질랜드 모험: 영화 속 한 장면처럼",
+    "version": "2697c5ff10d47340"
   },
   "2026-09-02": {
     "topic": "Support at School: Falling Behind",
-    "topicKo": "학교 생활 지원: 뒤처짐"
+    "topicKo": "학교 생활 지원: 뒤처짐",
+    "version": "00b307febfcd6ec5"
   },
   "2026-09-03": {
     "topic": "Health Check: A Wake-Up Call",
-    "topicKo": "건강 검진: 경종을 울리는 계기"
+    "topicKo": "건강 검진: 경종을 울리는 계기",
+    "version": "64ee5d1fa1ab8f0f"
   },
   "2026-09-04": {
     "topic": "Chasing a Raise: Timing Is Everything",
-    "topicKo": "급여 인상을 향한 여정: 타이밍이 전부다"
+    "topicKo": "급여 인상을 향한 여정: 타이밍이 전부다",
+    "version": "109515aefae68aa7"
   },
   "2026-09-05": {
     "topic": "Art as Medicine",
-    "topicKo": "치유로서의 예술"
+    "topicKo": "치유로서의 예술",
+    "version": "95736fee0d96d2dd"
   },
   "2026-09-07": {
     "topic": "Build-Your-Own Bowls: The Poke Bowl",
-    "topicKo": "나만의 볼 만들기: 포케 볼"
+    "topicKo": "나만의 볼 만들기: 포케 볼",
+    "version": "c9780182b2fa4e95"
   },
   "2026-09-08": {
     "topic": "Kiwi Adventures: An Unforgettable Night",
-    "topicKo": "뉴질랜드 모험: 잊을 수 없는 밤"
+    "topicKo": "뉴질랜드 모험: 잊을 수 없는 밤",
+    "version": "ff219f94f8a764e1"
   },
   "2026-09-09": {
     "topic": "Support at School: Opening Up",
-    "topicKo": "학교 생활 지원: 마음 열기"
+    "topicKo": "학교 생활 지원: 마음 열기",
+    "version": "db6ccbaf08ca4dbd"
   },
   "2026-09-10": {
     "topic": "Health Check: Taking It to Heart",
-    "topicKo": "건강 검진: 마음 깊이 새기기"
+    "topicKo": "건강 검진: 마음 깊이 새기기",
+    "version": "cd7779f4c6074945"
   },
   "2026-09-11": {
     "topic": "Chasing a Raise: Building the Case",
-    "topicKo": "급여 인상을 향한 여정: 근거 쌓기"
+    "topicKo": "급여 인상을 향한 여정: 근거 쌓기",
+    "version": "7e5e3ffb10261bfd"
   },
   "2026-09-12": {
     "topic": "Mini Organs in the Lab",
-    "topicKo": "실험실 속 미니 장기"
+    "topicKo": "실험실 속 미니 장기",
+    "version": "8c32f1ea790982b5"
   },
   "2026-09-14": {
     "topic": "Build-Your-Own Bowls: The Burrito Bowl",
-    "topicKo": "나만의 볼 만들기: 부리토 볼"
+    "topicKo": "나만의 볼 만들기: 부리토 볼",
+    "version": "33883b0d967198d5"
   },
   "2026-09-15": {
     "topic": "Kiwi Adventures: Beginner’s Luck",
-    "topicKo": "뉴질랜드 모험: 초심자의 행운"
+    "topicKo": "뉴질랜드 모험: 초심자의 행운",
+    "version": "b931e6633e3bce96"
   },
   "2026-09-16": {
     "topic": "Support at School: Making a Plan",
-    "topicKo": "학교 생활 지원: 계획 세우기"
+    "topicKo": "학교 생활 지원: 계획 세우기",
+    "version": "c26013ebfba7800d"
   },
   "2026-09-17": {
     "topic": "Health Check: A Team Effort",
-    "topicKo": "건강 검진: 팀 단위 노력"
+    "topicKo": "건강 검진: 팀 단위 노력",
+    "version": "555b090cb41a5e59"
   },
   "2026-09-18": {
     "topic": "Chasing a Raise: Meeting in the Middle",
-    "topicKo": "급여 인상을 향한 여정: 절충안 찾기"
+    "topicKo": "급여 인상을 향한 여정: 절충안 찾기",
+    "version": "7bfc1ef4d1b68409"
   },
   "2026-09-19": {
     "topic": "Restoring the Forest",
-    "topicKo": "숲 복원하기"
+    "topicKo": "숲 복원하기",
+    "version": "236e0a15a952ef76"
   },
   "2026-09-21": {
     "topic": "Build-Your-Own Bowls: The Buddha Bowl",
-    "topicKo": "나만의 볼 만들기: 붓다 볼"
+    "topicKo": "나만의 볼 만들기: 붓다 볼",
+    "version": "4695d69ecfe4d741"
   },
   "2026-09-22": {
     "topic": "Kiwi Adventures: Hold On Tight",
-    "topicKo": "뉴질랜드 모험: 꽉 잡으세요"
+    "topicKo": "뉴질랜드 모험: 꽉 잡으세요",
+    "version": "9dbada2b4f6185a3"
   },
   "2026-09-23": {
     "topic": "Support at School: Checking In",
-    "topicKo": "학교 생활 지원: 안부 확인하기"
+    "topicKo": "학교 생활 지원: 안부 확인하기",
+    "version": "25cf40c403c39dcf"
   },
   "2026-09-24": {
     "topic": "Health Check: Staying the Course",
-    "topicKo": "건강 검진: 흔들림 없이 나아가기"
+    "topicKo": "건강 검진: 흔들림 없이 나아가기",
+    "version": "5a2095f9f838a3bf"
   },
   "2026-09-25": {
     "topic": "Chasing a Raise: Mission Accomplished",
-    "topicKo": "급여 인상을 향한 여정: 임무 완수"
+    "topicKo": "급여 인상을 향한 여정: 임무 완수",
+    "version": "f83b27cb553c77d6"
   },
   "2026-09-26": {
     "topic": "Muscle: Building a Longer, Healthier Life",
-    "topicKo": "근육, 더 길고 건강한 삶 구축하기"
+    "topicKo": "근육, 더 길고 건강한 삶 구축하기",
+    "version": "759ae35dba7cef0a"
   },
   "2026-09-28": {
     "topic": "Build-Your-Own Bowls: The Noodle Bowl",
-    "topicKo": "나만의 볼 만들기: 누들 볼"
+    "topicKo": "나만의 볼 만들기: 누들 볼",
+    "version": "cec5a25ecf926ad9"
   },
   "2026-09-29": {
     "topic": "Kiwi Adventures: Last Stop, Shopping",
-    "topicKo": "뉴질랜드 모험: 마지막 코스, 쇼핑"
+    "topicKo": "뉴질랜드 모험: 마지막 코스, 쇼핑",
+    "version": "7a05262cef45cd22"
   },
   "2026-09-30": {
     "topic": "Support at School: Back on Track",
-    "topicKo": "학교 생활 지원: 다시 정상 궤도로"
+    "topicKo": "학교 생활 지원: 다시 정상 궤도로",
+    "version": "b5cadbe43b69aa95"
   },
   "2026-10-01": {
     "topic": "Zone Zero: Sounds Too Good to Be True",
-    "topicKo": "존 제로: 믿기지 않을 만큼 좋은 이야기"
+    "topicKo": "존 제로: 믿기지 않을 만큼 좋은 이야기",
+    "version": "699788daa48526e1"
   },
   "2026-10-02": {
     "topic": "Four-Day Work Week Trial: I Caught Wind of It Yesterday",
-    "topicKo": "주 4일 근무제 시범 운영: 어제 소문으로 들었어"
+    "topicKo": "주 4일 근무제 시범 운영: 어제 소문으로 들었어",
+    "version": "92f1c3fd04e434c9"
   },
   "2026-10-03": {
     "topic": "The Smile That’s a Security Check",
-    "topicKo": "보안 검사와도 같은 미소"
+    "topicKo": "보안 검사와도 같은 미소",
+    "version": "b32a122c37b8e773"
   },
   "2026-10-05": {
     "topic": "I Got a New Oven: What’s Cooking?",
-    "topicKo": "새 오븐을 샀어: 뭐 요리하고 있어?"
+    "topicKo": "새 오븐을 샀어: 뭐 요리하고 있어?",
+    "version": "110b93339f1a330d"
   },
   "2026-10-06": {
     "topic": "Morocco Diaries: Walking Through the Medina",
-    "topicKo": "모로코 여행기: 메디나를 거닐다"
+    "topicKo": "모로코 여행기: 메디나를 거닐다",
+    "version": "0479e05698bb715d"
   },
   "2026-10-07": {
     "topic": "Buying a Used EV: Taking It for a Spin",
-    "topicKo": "중고 전기차 구매: 시운전해 보기"
+    "topicKo": "중고 전기차 구매: 시운전해 보기",
+    "version": "1680dd448ed90363"
   },
   "2026-10-08": {
     "topic": "Zone Zero: Small Moves at the Office",
-    "topicKo": "존 제로: 사무실에서의 작은 움직임들"
+    "topicKo": "존 제로: 사무실에서의 작은 움직임들",
+    "version": "127a6388316950d4"
   },
   "2026-10-09": {
     "topic": "Four-Day Work Week Trial: I Don’t Want to Take Work Home",
-    "topicKo": "주 4일 근무제 시범 운영: 집에 일을 가져가고 싶지 않아"
+    "topicKo": "주 4일 근무제 시범 운영: 집에 일을 가져가고 싶지 않아",
+    "version": "753b90c7bca77378"
   },
   "2026-10-10": {
     "topic": "The Four Types of Introverts",
-    "topicKo": "내향적인 사람들의 네 가지 유형"
+    "topicKo": "내향적인 사람들의 네 가지 유형",
+    "version": "0d86fc3dba12da04"
   },
   "2026-10-12": {
     "topic": "I Got a New Oven: Let’s Start with the Salad",
-    "topicKo": "새 오븐을 샀어: 샐러드부터 먹자"
+    "topicKo": "새 오븐을 샀어: 샐러드부터 먹자",
+    "version": "2cd7515a6238fbad"
   },
   "2026-10-13": {
     "topic": "Morocco Diaries: Try the Lamb Tagine First",
-    "topicKo": "모로코 여행기: 일단 양고기 타진부터 먹어 봐"
+    "topicKo": "모로코 여행기: 일단 양고기 타진부터 먹어 봐",
+    "version": "4667a6db185c9bf7"
   },
   "2026-10-14": {
     "topic": "Buying a Used EV: The Battery Report",
-    "topicKo": "중고 전기차 구매: 배터리 진단서"
+    "topicKo": "중고 전기차 구매: 배터리 진단서",
+    "version": "b873d01248543cae"
   },
   "2026-10-15": {
     "topic": "Zone Zero: Small Chores Actually Count",
-    "topicKo": "존 제로: 사소한 집안일도 실제로 도움이 돼"
+    "topicKo": "존 제로: 사소한 집안일도 실제로 도움이 돼",
+    "version": "974d18df4feb9128"
   },
   "2026-10-16": {
     "topic": "Four-Day Work Week Trial: Sleeping In on a Weekday",
-    "topicKo": "주 4일 근무제 시범 운영: 평일에 늦잠 자기"
+    "topicKo": "주 4일 근무제 시범 운영: 평일에 늦잠 자기",
+    "version": "621b15870543dd1a"
   },
   "2026-10-17": {
     "topic": "Slow Travel in Autumn",
-    "topicKo": "가을에 떠나는 느린 여행"
+    "topicKo": "가을에 떠나는 느린 여행",
+    "version": "f536044c017e0477"
   },
   "2026-10-19": {
     "topic": "I Got a New Oven: The Chicken Is Ready",
-    "topicKo": "새 오븐을 샀어: 닭고기 다 됐어"
+    "topicKo": "새 오븐을 샀어: 닭고기 다 됐어",
+    "version": "e955072aa818bd2e"
   },
   "2026-10-20": {
     "topic": "Morocco Diaries: We’re Completely Off the Grid",
-    "topicKo": "모로코 여행기: 우리는 문명 세계와 완전히 단절됐어"
+    "topicKo": "모로코 여행기: 우리는 문명 세계와 완전히 단절됐어",
+    "version": "7e4c806447acf79b"
   },
   "2026-10-21": {
     "topic": "Buying a Used EV: It’s Our Rock Bottom Price",
-    "topicKo": "중고 전기차 구매: 이게 저희가 드릴 수 있는 최저 가격이에요"
+    "topicKo": "중고 전기차 구매: 이게 저희가 드릴 수 있는 최저 가격이에요",
+    "version": "db16b4b185163ac9"
   },
   "2026-10-22": {
     "topic": "Zone Zero: Rolling with the Punches",
-    "topicKo": "존 제로: 유연하게 대처하기"
+    "topicKo": "존 제로: 유연하게 대처하기",
+    "version": "672a383b8240a56d"
   },
   "2026-10-23": {
     "topic": "Four-Day Work Week Trial: Fingers Crossed It Sticks",
-    "topicKo": "주 4일 근무제 시범 운영: 계속 유지되길 바라"
+    "topicKo": "주 4일 근무제 시범 운영: 계속 유지되길 바라",
+    "version": "319e80d992c7deab"
   },
   "2026-10-24": {
     "topic": "The Tradwife Trend",
-    "topicKo": "트래드와이프 트렌드"
+    "topicKo": "트래드와이프 트렌드",
+    "version": "90715cc9d9d72883"
   },
   "2026-10-26": {
     "topic": "I Got a New Oven: Pie Time",
-    "topicKo": "새 오븐을 샀어: 파이 타임"
+    "topicKo": "새 오븐을 샀어: 파이 타임",
+    "version": "6d1c19ca5e1650f2"
   },
   "2026-10-27": {
     "topic": "Morocco Diaries: Welcome to the Riad",
-    "topicKo": "모로코 여행기: 리아드에 온 걸 환영해"
+    "topicKo": "모로코 여행기: 리아드에 온 걸 환영해",
+    "version": "f9a1b34856483d8d"
   },
   "2026-10-28": {
     "topic": "Buying a Used EV: Ready to Hit the Road",
-    "topicKo": "중고 전기차 구매: 출발 준비 완료"
+    "topicKo": "중고 전기차 구매: 출발 준비 완료",
+    "version": "9b075a217c4ec933"
   },
   "2026-10-29": {
     "topic": "Zone Zero: It’s Become Second Nature",
-    "topicKo": "존 제로: 이제 몸에 배었어"
+    "topicKo": "존 제로: 이제 몸에 배었어",
+    "version": "42632b54a9352247"
   },
   "2026-10-30": {
     "topic": "Four-Day Work Week Trial: Time Will Tell",
-    "topicKo": "주 4일 근무제 시범 운영: 시간이 지나 봐야 안다"
+    "topicKo": "주 4일 근무제 시범 운영: 시간이 지나 봐야 안다",
+    "version": "b3c03f9cad9a5a14"
   },
   "2026-10-31": {
     "topic": "The Rise of At-Home Beauty Tech",
-    "topicKo": "홈 뷰티 기술의 부상"
+    "topicKo": "홈 뷰티 기술의 부상",
+    "version": "84b4dcf2041c72a7"
   },
   "2026-11-02": {
     "topic": "First Thanksgiving: Trust the Thermometer",
-    "topicKo": "첫 추수 감사절: 온도계를 믿어"
+    "topicKo": "첫 추수 감사절: 온도계를 믿어",
+    "version": "17f608166d7ec4fa"
   },
   "2026-11-03": {
     "topic": "Wonders of Greece: The Parthenon’s Optical Illusion",
-    "topicKo": "그리스의 경이로움: 파르테논 신전의 착시 현상"
+    "topicKo": "그리스의 경이로움: 파르테논 신전의 착시 현상",
+    "version": "84a7329a51a70237"
   },
   "2026-11-04": {
     "topic": "Grocery Shopping: Sticker Shock",
-    "topicKo": "장보기: 충격적인 가격표"
+    "topicKo": "장보기: 충격적인 가격표",
+    "version": "233589d3338ee843"
   },
   "2026-11-05": {
     "topic": "Braces or Aligners?: Crooked Teeth",
-    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 비뚤비뚤한 치아"
+    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 비뚤비뚤한 치아",
+    "version": "db8a30c6f12a6668"
   },
   "2026-11-06": {
     "topic": "Lost Shipment: Where’s My Package?",
-    "topicKo": "분실된 배송 건: 제 택배물은 어디에 있나요?"
+    "topicKo": "분실된 배송 건: 제 택배물은 어디에 있나요?",
+    "version": "931712fd771036a0"
   },
   "2026-11-07": {
     "topic": "The Decline in Daily Conversation",
-    "topicKo": "일상 대화의 감소"
+    "topicKo": "일상 대화의 감소",
+    "version": "08f7553b61e15c64"
   },
   "2026-11-09": {
     "topic": "First Thanksgiving: The Family Stuffing Recipe",
-    "topicKo": "첫 추수 감사절: 집안의 속 재료 레시피"
+    "topicKo": "첫 추수 감사절: 집안의 속 재료 레시피",
+    "version": "e2a7fff8ff5b5766"
   },
   "2026-11-10": {
     "topic": "Wonders of Greece: Hydra",
-    "topicKo": "그리스의 경이로움: 이드라"
+    "topicKo": "그리스의 경이로움: 이드라",
+    "version": "3a5ac249759c6ccd"
   },
   "2026-11-11": {
     "topic": "Grocery Shopping: Buying in Bulk",
-    "topicKo": "장보기: 대량으로 구매하기"
+    "topicKo": "장보기: 대량으로 구매하기",
+    "version": "619c4a6318e510f1"
   },
   "2026-11-12": {
     "topic": "Braces or Aligners?: Going Back and Forth",
-    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 갈팡질팡 고민하기"
+    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 갈팡질팡 고민하기",
+    "version": "542af2549ad32d5f"
   },
   "2026-11-13": {
     "topic": "Lost Shipment: I Hate to Break the News",
-    "topicKo": "분실된 배송 건: 안 좋은 소식을 전하게 되어 유감입니다"
+    "topicKo": "분실된 배송 건: 안 좋은 소식을 전하게 되어 유감입니다",
+    "version": "836b0e9e2b9577af"
   },
   "2026-11-14": {
     "topic": "Tipflation Backlash",
-    "topicKo": "팁 인플레이션에 대한 반발"
+    "topicKo": "팁 인플레이션에 대한 반발",
+    "version": "ffa90daf57e9cb7d"
   },
   "2026-11-16": {
     "topic": "First Thanksgiving: Mashed Potatoes and Gravy",
-    "topicKo": "첫 추수 감사절: 매시드 포테이토와 그레이비"
+    "topicKo": "첫 추수 감사절: 매시드 포테이토와 그레이비",
+    "version": "ae8a3a5b6d5abda1"
   },
   "2026-11-17": {
     "topic": "Wonders of Greece: Following the Odyssey",
-    "topicKo": "그리스의 경이로움: 《오디세이》를 따라가며"
+    "topicKo": "그리스의 경이로움: 《오디세이》를 따라가며",
+    "version": "3b85e8514e73a829"
   },
   "2026-11-18": {
     "topic": "Grocery Shopping: Online Delivery",
-    "topicKo": "장보기: 온라인 배송"
+    "topicKo": "장보기: 온라인 배송",
+    "version": "48f89ff5429b6273"
   },
   "2026-11-19": {
     "topic": "Braces or Aligners?: No Food Restrictions",
-    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 음식 제한 없음"
+    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 음식 제한 없음",
+    "version": "02d19808bc04ca56"
   },
   "2026-11-20": {
     "topic": "Lost Shipment: Next-Day Delivery",
-    "topicKo": "분실된 배송 건: 익일 배송"
+    "topicKo": "분실된 배송 건: 익일 배송",
+    "version": "17511d10bb06603a"
   },
   "2026-11-21": {
     "topic": "France’s Cheese Crisis",
-    "topicKo": "프랑스의 치즈 위기"
+    "topicKo": "프랑스의 치즈 위기",
+    "version": "8249a424b1107fb3"
   },
   "2026-11-23": {
     "topic": "First Thanksgiving: No One Will Notice the Difference",
-    "topicKo": "첫 추수 감사절: 아무도 차이를 알지 못할 거야"
+    "topicKo": "첫 추수 감사절: 아무도 차이를 알지 못할 거야",
+    "version": "13ede718ef8801c5"
   },
   "2026-11-24": {
     "topic": "Wonders of Greece: The Oracle",
-    "topicKo": "그리스의 경이로움: 신탁"
+    "topicKo": "그리스의 경이로움: 신탁",
+    "version": "e36d41c9c79e9205"
   },
   "2026-11-25": {
     "topic": "Grocery Shopping: The Occasional Splurge",
-    "topicKo": "장보기: 가끔 부리는 사치"
+    "topicKo": "장보기: 가끔 부리는 사치",
+    "version": "c2d530b1a1a54bbf"
   },
   "2026-11-26": {
     "topic": "Braces or Aligners?: Take a Look",
-    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 한번 봐"
+    "topicKo": "금속 교정기가 좋을까, 투명 교정기가 좋을까?: 한번 봐",
+    "version": "eee80517d7ffe5af"
   },
   "2026-11-27": {
     "topic": "Lost Shipment: Thanks for Following Up",
-    "topicKo": "분실된 배송 건: 후속 조치에 감사드립니다"
+    "topicKo": "분실된 배송 건: 후속 조치에 감사드립니다",
+    "version": "cb6d392a93b6aeab"
   },
   "2026-11-28": {
     "topic": "Can Dogs Read Your Feelings?",
-    "topicKo": "개는 당신의 감정을 읽을 수 있을까?"
+    "topicKo": "개는 당신의 감정을 읽을 수 있을까?",
+    "version": "d4bdd6a2a1e36d17"
   },
   "2026-11-30": {
     "topic": "First Thanksgiving: Pumpkin Pie",
-    "topicKo": "첫 추수 감사절: 호박 파이"
+    "topicKo": "첫 추수 감사절: 호박 파이",
+    "version": "9df0c1abc52f1840"
   },
   "2026-12-01": {
     "topic": "Down Under: Bondi Beach",
-    "topicKo": "호주: 본다이 비치"
+    "topicKo": "호주: 본다이 비치",
+    "version": "c0fe25f609701a50"
   },
   "2026-12-02": {
     "topic": "Year-End Dinners: A Coworker",
-    "topicKo": "연말 저녁 식사: 회사 동료"
+    "topicKo": "연말 저녁 식사: 회사 동료",
+    "version": "4a8aa51f2bd42774"
   },
   "2026-12-03": {
     "topic": "Flu Season: Getting the Shot",
-    "topicKo": "독감 시즌: 예방 주사 맞기"
+    "topicKo": "독감 시즌: 예방 주사 맞기",
+    "version": "46f945fcd36ca7f9"
   },
   "2026-12-04": {
     "topic": "Year-End Gift Sets: The List and Budget",
-    "topicKo": "연말 선물 세트: 명단과 예산"
+    "topicKo": "연말 선물 세트: 명단과 예산",
+    "version": "5a80af7321cb19f7"
   },
   "2026-12-05": {
     "topic": "The Rising Cost of Making Music",
-    "topicKo": "치솟는 음악 제작 비용"
+    "topicKo": "치솟는 음악 제작 비용",
+    "version": "ecaa72857ac3d325"
   },
   "2026-12-07": {
     "topic": "Gimjang Season: Salting the Cabbage",
-    "topicKo": "김장철: 배추 절이기"
+    "topicKo": "김장철: 배추 절이기",
+    "version": "49657865ef7a75b1"
   },
   "2026-12-08": {
     "topic": "Down Under: Sydney Opera House",
-    "topicKo": "호주: 시드니 오페라 하우스"
+    "topicKo": "호주: 시드니 오페라 하우스",
+    "version": "39f85304e35e8495"
   },
   "2026-12-09": {
     "topic": "Year-End Dinners: A College Roommate",
-    "topicKo": "연말 저녁 식사: 대학 룸메이트"
+    "topicKo": "연말 저녁 식사: 대학 룸메이트",
+    "version": "e103e4cadfdbe6fa"
   },
   "2026-12-10": {
     "topic": "Flu Season: Germs at the Office",
-    "topicKo": "독감 시즌: 사무실의 병균"
+    "topicKo": "독감 시즌: 사무실의 병균",
+    "version": "113a0a412f810ff5"
   },
   "2026-12-11": {
     "topic": "Year-End Gift Sets: Choosing the Gifts",
-    "topicKo": "연말 선물 세트: 선물 고르기"
+    "topicKo": "연말 선물 세트: 선물 고르기",
+    "version": "1efeac7d0ba316d8"
   },
   "2026-12-12": {
     "topic": "Nannies for the Ultra-Rich",
-    "topicKo": "초부유층을 위한 보모"
+    "topicKo": "초부유층을 위한 보모",
+    "version": "4c47315caae28c16"
   },
   "2026-12-14": {
     "topic": "Gimjang Season: Making the Seasoning Paste",
-    "topicKo": "김장철: 김치 양념 만들기"
+    "topicKo": "김장철: 김치 양념 만들기",
+    "version": "07519584e44837b5"
   },
   "2026-12-15": {
     "topic": "Down Under: Australia Zoo",
-    "topicKo": "호주: 호주 동물원"
+    "topicKo": "호주: 호주 동물원",
+    "version": "ec9c8f48666414e7"
   },
   "2026-12-16": {
     "topic": "Year-End Dinners: A Younger Sister",
-    "topicKo": "연말 저녁 식사: 여동생"
+    "topicKo": "연말 저녁 식사: 여동생",
+    "version": "aaff5c390c26b9d3"
   },
   "2026-12-17": {
     "topic": "Flu Season: Caught It Anyway",
-    "topicKo": "독감 시즌: 결국 걸리고 말았다"
+    "topicKo": "독감 시즌: 결국 걸리고 말았다",
+    "version": "488413908f1c0fba"
   },
   "2026-12-18": {
     "topic": "Year-End Gift Sets: A Last-Minute Switch",
-    "topicKo": "연말 선물 세트: 막판 변경"
+    "topicKo": "연말 선물 세트: 막판 변경",
+    "version": "6ac71a172d48434a"
   },
   "2026-12-19": {
     "topic": "Celebrating the Longest Night",
-    "topicKo": "가장 긴 밤을 기념하며"
+    "topicKo": "가장 긴 밤을 기념하며",
+    "version": "13d8de0302d05a84"
   },
   "2026-12-21": {
     "topic": "Gimjang Season: Seasoning the Cabbage",
-    "topicKo": "김장철: 배추에 양념 버무리기"
+    "topicKo": "김장철: 배추에 양념 버무리기",
+    "version": "b582f320f7a7aa95"
   },
   "2026-12-22": {
     "topic": "Down Under: The Great Barrier Reef",
-    "topicKo": "호주: 그레이트 배리어 리프"
+    "topicKo": "호주: 그레이트 배리어 리프",
+    "version": "cfd9d15b35b7bc8e"
   },
   "2026-12-23": {
     "topic": "Year-End Dinners: A Best Friend",
-    "topicKo": "연말 저녁 식사: 가장 친한 친구"
+    "topicKo": "연말 저녁 식사: 가장 친한 친구",
+    "version": "dec35e52a0a6ddf1"
   },
   "2026-12-24": {
     "topic": "Flu Season: Sick on Christmas Eve",
-    "topicKo": "독감 시즌: 크리스마스 이브에 찾아온 병"
+    "topicKo": "독감 시즌: 크리스마스 이브에 찾아온 병",
+    "version": "e8347b77da50084c"
   },
   "2026-12-25": {
     "topic": "Year-End Gift Sets: A Gift for the Boss",
-    "topicKo": "연말 선물 세트: 사장님을 위한 선물"
+    "topicKo": "연말 선물 세트: 사장님을 위한 선물",
+    "version": "3ee267dd3bf27423"
   },
   "2026-12-26": {
     "topic": "Is the Milk Alternative Boom Over?",
-    "topicKo": "대체 우유 열풍은 끝났을까?"
+    "topicKo": "대체 우유 열풍은 끝났을까?",
+    "version": "fd96e8542bc92113"
   },
   "2026-12-28": {
     "topic": "Gimjang Season: Bossam and Kimchi",
-    "topicKo": "김장철: 보쌈과 김치"
+    "topicKo": "김장철: 보쌈과 김치",
+    "version": "bd42790b110ba8f4"
   },
   "2026-12-29": {
     "topic": "Down Under: The Outback",
-    "topicKo": "호주: 아웃백"
+    "topicKo": "호주: 아웃백",
+    "version": "97954255f74f6003"
   },
   "2026-12-30": {
     "topic": "Year-End Dinners: Mom",
-    "topicKo": "연말 저녁 식사: 엄마"
+    "topicKo": "연말 저녁 식사: 엄마",
+    "version": "de6583b8db6fb8bf"
   },
   "2026-12-31": {
     "topic": "Flu Season: Lauren’s Turn",
-    "topicKo": "독감 시즌: 로렌의 차례"
+    "topicKo": "독감 시즌: 로렌의 차례",
+    "version": "e64871a7f4c60217"
   }
 };
