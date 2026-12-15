@@ -58,7 +58,7 @@
 
   function renderHome() {
     if (window.PE_LESSONS_STATUS !== "ready") {
-      const message = window.PE_LESSONS_STATUS === "signin" ? "교재 자료를 보려면 Google 계정으로 로그인하세요." : window.PE_LESSONS_STATUS === "denied" ? "이 계정에는 교재 자료 접근 권한이 없습니다." : window.PE_LESSONS_STATUS === "error" ? "교재 자료를 불러오지 못했어요. 새로고침해 주세요." : "교재 자료를 불러오는 중이에요.";
+      const message = window.PE_LESSONS_STATUS === "signin" ? "교재 자료를 보려면 Google 계정으로 로그인하세요." : window.PE_LESSONS_STATUS === "denied" ? "이 계정에는 교재 자료 접근 권한이 없습니다." : window.PE_LESSONS_STATUS === "error" ? "교재 자료를 불러오지 못했어요. 새로고침해 주세요." : "학습 화면을 준비하고 있어요.";
       home.innerHTML = `<div class="lesson-card"><p class="lesson-desc">${message}</p></div>`;
       return;
     }
@@ -69,7 +69,7 @@
     const isReview = activeTab === 'review';
     if (lesson && !Array.isArray(lesson.items)) {
       const requestedTab = activeTab;
-      home.innerHTML = '<div class="lesson-card"><p class="lesson-desc">이 날짜의 교재를 불러오는 중이에요.</p></div>';
+      home.innerHTML = '<div class="lesson-card"><p class="lesson-desc">학습 화면을 준비하고 있어요.</p></div>';
       window.PE_SYNC.loadLesson(date).then(() => {
         if (!state && activeTab === requestedTab && window.PE_LESSONS_STATUS === 'ready') renderHome();
       }).catch(() => {
@@ -384,7 +384,7 @@
       state = loading;
       document.body.classList.add('is-playing');
       home.classList.add('hidden'); game.classList.remove('hidden');
-      game.innerHTML = '<div class="game-card"><p class="hint">이 날짜의 교재를 불러오는 중이에요.</p><button class="btn alt solo-action" id="backButton">나가기</button></div>';
+      game.innerHTML = '<div class="game-card"><p class="hint">학습 화면을 준비하고 있어요.</p><button class="btn alt solo-action" id="backButton">나가기</button></div>';
       document.getElementById('backButton').addEventListener('click', showHome);
       try {
         await window.PE_SYNC.loadLesson(date);
