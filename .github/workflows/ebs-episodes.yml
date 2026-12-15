@@ -7,6 +7,10 @@ on:
     - cron: '0 11 * * 6'
   workflow_dispatch:
     inputs:
+      month:
+        description: '과거 월 전체 링크 확인·보충 (YYYY-MM, 비우면 최근 방송)'
+        type: string
+        default: ''
       weekly:
         description: '현재 주의 회차를 다시 점검'
         type: boolean
@@ -35,9 +39,12 @@ jobs:
         run: python3 scripts/publish-ebs-firestore.py --prepare
       - name: Read current public EBS list
         env:
+          SCAN_MONTH: ${{ inputs.month }}
           WEEKLY_SCAN: ${{ github.event.schedule == '0 11 * * 6' || inputs.weekly }}
         run: |
-          if [ "$WEEKLY_SCAN" = 'true' ]; then
+          if [ -n "$SCAN_MONTH" ]; then
+            python3 scripts/update-ebs-episodes.py --month "$SCAN_MONTH"
+          elif [ "$WEEKLY_SCAN" = 'true' ]; then
             python3 scripts/update-ebs-episodes.py --current-week
           else
             python3 scripts/update-ebs-episodes.py
