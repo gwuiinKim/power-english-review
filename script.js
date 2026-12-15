@@ -19,7 +19,7 @@
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
   }
   let activeTab = 'review';
-  let historyScope = 'week';
+  let historyScope = 'month';
   let historyWeek = null;
   let historyDate = null;
   let historyPreviousMonth = null;
@@ -89,7 +89,7 @@
     </div>`;
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
     document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
-    document.getElementById('weeklyReviewButton')?.addEventListener('click', () => { historyScope = 'week'; historyWeek = weekStart(today); historyDate = null; switchTab('history'); });
+    document.getElementById('weeklyReviewButton')?.addEventListener('click', () => { historyScope = 'month'; historyWeek = weekStart(today); historyDate = null; switchTab('history'); });
     const readingButton = document.getElementById('readingButton');
     if (readingButton) readingButton.addEventListener('click', toggleReading);
     document.getElementById('readingReset')?.addEventListener('click', resetReading);
@@ -184,16 +184,16 @@
     lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
     const previousMonth = lastMonth.toISOString().slice(0, 7);
     const allDates = Object.keys(lessons).filter(date => date < today).sort();
-    const previousMonths = [...new Set(allDates.map(date => date.slice(0, 7)).filter(month => month < today.slice(0, 7)))].sort().reverse();
+    const previousMonths = [...new Set(allDates.map(date => date.slice(0, 7)).filter(month => month < previousMonth))].sort().reverse();
     if (!previousMonths.includes(historyPreviousMonth)) historyPreviousMonth = previousMonths[0] || previousMonth;
-    const selectedMonth = historyScope === 'previous' ? historyPreviousMonth : today.slice(0, 7);
-    const scopeDates = allDates.filter(date => date.startsWith(selectedMonth) && (historyScope !== 'week' || weekStart(date) === weekStart(today)));
+    const selectedMonth = historyScope === 'previous' ? historyPreviousMonth : historyScope === 'last' ? previousMonth : today.slice(0, 7);
+    const scopeDates = allDates.filter(date => date.startsWith(selectedMonth));
     const weeks = [...new Set(scopeDates.map(weekStart))];
     if (!weeks.includes(historyWeek)) historyWeek = weeks[0] || null;
     const dates = scopeDates.filter(date => weekStart(date) === historyWeek);
     if (!dates.includes(historyDate)) historyDate = null;
     const lesson = lessons[historyDate];
-    const scopeNames = {week:'이번 주',month:'이번 달',previous:'이전 달'};
+    const scopeNames = {month:'이번 달',last:'저번 달',previous:'이전 달'};
     home.innerHTML = `<div class="lesson-card history-card">
       <div class="lesson-head"><div><p class="kicker">PAST REVIEW</p><h2>과거 복습</h2></div><span class="badge">${scopeDates.length} DAYS</span></div>
       <p class="lesson-desc">날짜를 고르거나 랜덤 학습을 시작하세요. 표현 퀴즈부터 문장 완성까지 이어집니다.</p>
@@ -202,7 +202,7 @@
       <button class="btn history-random" id="randomReview" ${scopeDates.length ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">이 기간에서 복습 횟수가 가장 적은 날짜를 골라요.</p>
       ${historyScope === 'previous' && previousMonths.length ? `<div class="history-step"><h3>이전 달 선택</h3><div class="history-options history-months">${previousMonths.map(month => `<button class="history-choice ${historyPreviousMonth === month ? 'active' : ''}" data-month="${month}" aria-pressed="${historyPreviousMonth === month}">${month.slice(0, 4)}년 ${Number(month.slice(5))}월</button>`).join('')}</div></div>` : ''}
       ${weeks.length ? `<div class="history-step"><h3>주차 선택</h3><div class="history-options">${weeks.map(week => `<button class="history-choice ${historyWeek === week ? 'active' : ''}" data-week="${week}" aria-pressed="${historyWeek === week}">${weekLabel(week, selectedMonth, scopeDates.filter(date => weekStart(date) === week))}</button>`).join('')}</div></div>
-      <div class="history-step"><h3>날짜 선택</h3><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>` : `<div class="empty">${historyScope === 'previous' ? '이전 달 자료는 아직 사이트에 추가되지 않았어요.' : '이 기간에 복습할 자료가 없어요.'}</div>`}
+      <div class="history-step"><h3>날짜 선택</h3><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>` : `<div class="empty">${historyScope === 'previous' ? '저번 달보다 이전 자료는 아직 사이트에 추가되지 않았어요.' : '이 기간에 복습할 자료가 없어요.'}</div>`}
       ${lesson ? `<div class="history-detail"><p class="kicker">${escape(formatDate(historyDate))} REVIEW<span class="review-count-label">복습 횟수: ${reviewCount(historyDate)}회</span></p><h2>${escape(lesson.topic)}</h2><h3>${escape(lesson.topicKo)}</h3>${episodeAction(historyDate)}
         <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
         <div class="review-actions">
