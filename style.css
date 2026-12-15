@@ -88,3 +88,12 @@
 .reading-gauge{position:relative}
 .reading-gauge-marker{position:absolute;top:0;bottom:0;width:3px;background:#193d32;transform:translateX(-50%);border-radius:2px}
 .reading-gauge-legend{margin:4px 0 0;color:#467052;font-size:11px;font-weight:700;line-height:1.2}
+/* Keep the reading gauge prominent and the timing labels compact. */
+.reading-summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;color:#426b55;font-size:12px;font-weight:700;line-height:1.35}
+.reading-summary b{font-size:14px;color:#173c36}
+.reading-summary-status{margin-left:auto;color:#287455}
+.reading-summary-status.over{color:#be6746}
+.reading-gauge{height:26px;margin-top:9px}
+.reading-gauge-marker{width:4px;box-shadow:0 0 0 1px #fff9}
+.reading-gauge-legend{font-size:12px}
+@media(max-width:700px){.reading-summary{gap:4px 9px;font-size:11px}.reading-summary-status{margin-left:0}.reading-gauge{height:24px}}

@@ -311,7 +311,7 @@
     return `<div class="reading-card" data-target="${target}" data-fast-target="${fastTarget}" data-words="${words}" data-kind="${kind}">
       <div class="reading-head"><div><p class="kicker">QUICK READ · ${words} WORDS</p><h3>${kind} 빠르게 읽기</h3></div></div>
       <p class="reading-note">${readingNote(target, kind)}</p>
-      <div class="reading-sticky"><div class="reading-metrics"><div class="reading-metric elapsed"><span class="metric-label">경과 시간</span><strong><span id="readingTime">0</span><small>초</small></strong><span id="readingStatus" class="metric-status">준비</span></div><div class="reading-metric"><span class="metric-label">150 WPM 목표</span><strong>${target}<small>초 이내</small></strong></div><div class="reading-metric"><span class="metric-label">200 WPM 비교</span><strong>${fastTarget}<small>초 이내</small></strong></div></div><div class="reading-gauge" id="readingGauge" role="progressbar" aria-label="150 WPM 목표 시간 남은 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="목표 시간 ${target}초 남음"><span id="readingGaugeFill"></span><i class="reading-gauge-marker" style="left:${fastMarker}%" aria-hidden="true"></i></div><p class="reading-gauge-legend"><span aria-hidden="true">│</span> 200 WPM 기준</p><div class="reading-actions"><button class="btn" id="readingButton">읽기 시작</button><button class="btn alt" id="readingReset">다시 측정</button></div></div>
+      <div class="reading-sticky"><div class="reading-summary"><span>경과 <b id="readingTime">0</b>초</span><span>목표 150 WPM · ${target}초</span><span>비교 200 WPM · ${fastTarget}초</span><span id="readingStatus" class="reading-summary-status">준비</span></div><div class="reading-gauge" id="readingGauge" role="progressbar" aria-label="150 WPM 목표 시간 남은 비율" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="목표 시간 ${target}초 남음"><span id="readingGaugeFill"></span><i class="reading-gauge-marker" style="left:${fastMarker}%" aria-hidden="true"></i></div><p class="reading-gauge-legend"><span aria-hidden="true">│</span> 200 WPM 기준</p><div class="reading-actions"><button class="btn" id="readingButton">읽기 시작</button><button class="btn alt" id="readingReset">다시 측정</button></div></div>
       <div class="mark-legend"><span><b class="legend-bold">Aa</b> Power Expression</span><span><b class="legend-pattern">Aa</b> Power Pattern</span><span><b class="legend-vocab">Aa</b> Power Vocab</span></div>
       <div class="dialog-body" lang="en">${turns}</div>
       <button class="btn reading-finish" id="readingFinish">읽기 완료</button>
@@ -337,9 +337,6 @@
     const target = Number(document.querySelector('.reading-card')?.dataset.target || 0);
     const fastTarget = Number(document.querySelector('.reading-card')?.dataset.fastTarget || 0);
     const nativeProgress = target ? readingElapsed / target : 0;
-    const elapsedMetric = time.closest('.reading-metric');
-    elapsedMetric.classList.toggle('near-native', !readingCompleted && nativeProgress >= .75 && nativeProgress < .9);
-    elapsedMetric.classList.toggle('native-urgent', !readingCompleted && nativeProgress >= .9);
     const remaining = target ? Math.max(0, Math.min(100, (1 - nativeProgress) * 100)) : 0;
     const gauge = document.getElementById('readingGauge');
     const fill = document.getElementById('readingGaugeFill');
