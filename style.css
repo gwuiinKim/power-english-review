@@ -247,3 +247,5 @@
   .history-lesson-row time { min-width: 44px; font-size: 13px; }
   .history-lesson-text { padding-inline-start: 8px; }
 }
+
+.random-back { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }

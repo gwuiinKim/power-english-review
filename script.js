@@ -86,7 +86,8 @@
     ticker = null;
   }
   function showHome() {
-    const returnToHistoryLesson = !!state && state.origin !== 'saved' && activeTab === 'history' && !!historyDate;
+    const returnToHistoryLesson = !!state && state.mode !== 'randomSelection'
+      && state.origin !== 'saved' && activeTab === 'history' && !!historyDate;
     clearTimers(); state = null; document.body.classList.remove('is-playing'); game.classList.add('hidden'); home.classList.remove('hidden'); renderHome();
     if (returnToHistoryLesson) document.querySelector('.history-detail')?.scrollIntoView({block:'start'});
     else window.scrollTo(0, 0);
@@ -564,7 +565,10 @@
     home.classList.add('hidden');
     game.classList.remove('hidden');
     game.innerHTML = `<div class="game-card random-selection">
-      <h2>랜덤 학습</h2>
+      <div class="game-top">
+        <h2>랜덤 학습</h2>
+        <button class="text-button random-back" type="button" id="randomBack"><span aria-hidden="true">←</span> 목록으로</button>
+      </div>
       <div class="random-lessons"><article class="random-lesson">
         <p class="kicker">${escape(formatDate(date))}</p>
         <h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>
@@ -572,11 +576,15 @@
         <button class="btn solo-action" type="button" data-random-start="${date}">${lessonStartLabel(date)}</button>
       </article></div>
       ${scopeDates.some(candidate => candidate !== date) ? '<button class="btn alt solo-action" id="randomRedraw">다시 뽑기</button>' : ''}
-      <button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button>
     </div>`;
     game.querySelector('[data-random-start]').addEventListener('click', () => start('reviewJourney', date));
     document.getElementById('randomRedraw')?.addEventListener('click', () => drawRandomLesson(selectedHistoryDates(), date));
-    document.getElementById('randomBack').addEventListener('click', showHome);
+    document.getElementById('randomBack').addEventListener('click', () => {
+      showHome();
+      const returnButton = document.getElementById('randomReview');
+      const focusTarget = returnButton && !returnButton.disabled ? returnButton : document.getElementById('historyFilter');
+      focusTarget?.focus({preventScroll: true});
+    });
     window.scrollTo(0, 0);
   }
 
