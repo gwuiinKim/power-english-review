@@ -1,8 +1,10 @@
 name: Update EBS episode links in Firestore
 on:
   schedule:
-    # 한국 시간 월~토 08:15, 17:00; 토요일 20:00 주간 점검
+    # 한국 시간 월~토 08:15, 08:45, 09:45, 17:00; 토요일 20:00 주간 점검
     - cron: '15 23 * * 0-5'
+    - cron: '45 23 * * 0-5'
+    - cron: '45 0 * * 1-6'
     - cron: '0 8 * * 1-6'
     - cron: '0 11 * * 6'
   workflow_dispatch:

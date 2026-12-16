@@ -135,3 +135,7 @@
 .countdown-compact .countdown-label,.countdown-compact .countdown-label strong{font-size:13px}
 .countdown-compact .countdown-gauge{height:9px;margin-top:6px}
 @media(max-width:700px){.countdown-sticky{margin:-7px 0 19px}.countdown-compact{margin:0 0 18px}.countdown-gauge{height:16px}.countdown-compact .countdown-gauge{height:9px}}
+
+.episode-manual{margin:5px 0 0;color:#376b4c;font-size:14px}.episode-manual summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:3px}.episode-manual form{display:grid;gap:9px;margin:8px 0 16px;padding:14px;border:1px solid #c9ddce;border-radius:12px;background:#f7faf7}.episode-manual label{font-weight:700}.episode-manual input{width:100%;min-width:0;padding:12px;border:1px solid #a9c3b2;border-radius:9px;font:inherit}.episode-manual p{margin:0;line-height:1.5;color:#587466;font-size:13px}.episode-manual button{width:100%}.episode-manual #manualEpisodeError{color:#a33f2d}
+
+.completion-random{margin:20px 0 0}

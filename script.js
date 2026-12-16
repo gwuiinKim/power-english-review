@@ -13,10 +13,33 @@
   const formatDate = key => { const [y, m, d] = key.split('-'); return `${Number(m)}월 ${Number(d)}일`; };
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function episodeAction(date) {
-    const id = window.POWER_ENGLISH_EBS_EPISODES?.[date];
+    let manualId = '';
+    if (date === today) { try { manualId = localStorage.getItem(`pe:manualEpisode:${date}`) || ''; } catch (_) {} }
+    const id = window.POWER_ENGLISH_EBS_EPISODES?.[date] || manualId;
     if (/^\d+$/.test(id || '')) return `<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>`;
     if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
+  }
+  function manualEpisodeControl(date) {
+    if (date !== today || /^\d+$/.test(window.POWER_ENGLISH_EBS_EPISODES?.[date] || '')) return '';
+    return `<details class="episode-manual"><summary>방송 링크 직접 등록</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>오늘 날짜의 방송인지 확인한 뒤 링크를 붙여 넣어 주세요. 이 기기에 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
+  }
+  function parseEpisodeUrl(value) {
+    try {
+      const url = new URL(value.trim());
+      if (url.protocol !== 'https:' || url.hostname !== '5dang.ebs.co.kr' || url.pathname !== '/auschool/sub/replay' || url.searchParams.get('prodId') !== '191' || url.searchParams.getAll('lectId').length !== 1) return null;
+      const id = url.searchParams.get('lectId');
+      return /^\d+$/.test(id || '') ? id : null;
+    } catch (_) { return null; }
+  }
+  function saveManualEpisode(event) {
+    event.preventDefault();
+    const id = parseEpisodeUrl(document.getElementById('manualEpisodeUrl').value);
+    const error = document.getElementById('manualEpisodeError');
+    if (!id) { error.textContent = 'Power English 방송 회차의 EBS 링크를 입력해 주세요.'; error.hidden = false; return; }
+    try { localStorage.setItem(`pe:manualEpisode:${today}`, id); }
+    catch (_) { error.textContent = '이 기기에 저장할 수 없어요. 브라우저 설정을 확인해 주세요.'; error.hidden = false; return; }
+    renderHome();
   }
   let activeTab = 'review';
   let historyScope = 'month';
@@ -82,12 +105,13 @@
     home.innerHTML = `<div class="lesson-card">
       <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
       <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
-      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
+      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
       ${lesson ? `<p class="lesson-desc">${isReview ? '표현 퀴즈를 풀고 자세한 설명과 대화문을 읽은 뒤 문장을 만들어 보세요.' : '표현 5개를 익히고 퀴즈를 푼 뒤, 표현의 설명과 예문을 살펴보고 대화문을 읽어 보세요.'}</p>${isReview ? '<div class="review-actions"><button class="btn solo-action" data-action="reviewJourney">표현 복습하기</button><button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}${isReview ? '<div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div><button class="btn alt solo-action" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}${isReview ? '</div>' : `
       <div class="mode-grid single"><button class="mode-card primary" data-action="flash"><div class="mode-icon">◉</div><strong>표현 학습 시작</strong><span>표현 5개 → 퀴즈 → 표현 자세히 보기 → 대화문</span></button></div><div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>`}` : isReview && isSundayToday ? `<p class="lesson-desc">일요일에는 새 수업이 없어요. 월요일부터 토요일까지 배운 표현과 대화문을 다시 살펴보세요.</p><button class="btn weekly-cta" id="weeklyReviewButton">이번 주 복습하기</button>` : `<p class="lesson-desc">${isReview ? '오늘 날짜의 자료가 아직 추가되지 않았어요. 지난 자료는 과거 복습에서 볼 수 있어요.' : '내일 날짜의 자료가 시트에 등록되면 이 사이트의 data.js에도 추가해 주세요.'}</p><div class="empty">${isReview ? '오늘은 복습할 자료가 없습니다.' : '내일 예습 자료가 없습니다.'}</div>`}
       ${lesson && isReview ? `<div class="lesson-list">${lesson.items.map(item => `<span class="chip">${escape(item.en)}</span>`).join('')}</div>` : ''}
     </div>`;
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    document.getElementById('manualEpisodeForm')?.addEventListener('submit', saveManualEpisode);
     document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
     document.getElementById('weeklyReviewButton')?.addEventListener('click', () => { historyScope = 'month'; historyWeek = weekStart(today); historyDate = null; switchTab('history'); });
     const readingButton = document.getElementById('readingButton');
@@ -178,6 +202,21 @@
   }
   function historyWeekDates(date) {
     return Object.keys(lessons).filter(candidate => candidate < today && candidate.slice(0, 7) === date.slice(0, 7) && weekStart(candidate) === weekStart(date)).sort();
+  }
+  function selectedHistoryDates() {
+    const lastMonth = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+    lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
+    const month = historyScope === 'previous' ? historyPreviousMonth : historyScope === 'last' ? lastMonth.toISOString().slice(0, 7) : today.slice(0, 7);
+    return Object.keys(lessons).filter(date => date < today && date.startsWith(month || '----')).sort();
+  }
+  function restartRandomAfterReview() {
+    const completedDate = state?.date;
+    if (state?.origin === 'review') { historyScope = 'month'; historyPreviousMonth = null; }
+    const dates = selectedHistoryDates();
+    if (!dates.length) { switchTab('history'); return; }
+    activeTab = 'history';
+    tabs.forEach(button => { const on = button.dataset.tab === 'history'; button.classList.toggle('active', on); button.setAttribute('aria-selected', String(on)); });
+    drawRandomLesson(dates, completedDate);
   }
   function renderHistory() {
     const lastMonth = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
@@ -643,7 +682,8 @@
         try { localStorage.setItem(`pe:reviewCount:${state.date}`, String(reviewCount(state.date) + 1)); } catch (_) {}
       }
     }
-    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p><div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    document.getElementById('completionRandom')?.addEventListener('click', restartRandomAfterReview);
     document.getElementById('retry').addEventListener('click', () => state.origin === 'saved' ? startSavedReview() : start('practice', state.date));
     document.getElementById('homeButton').addEventListener('click', showHome);
     game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
