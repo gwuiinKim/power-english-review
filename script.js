@@ -520,9 +520,9 @@
         || reviewCount(a.date) - reviewCount(b.date) || a.tie - b.tie)
       .slice(0, 3).map(entry => entry.date);
     if (!drawn.length) return;
-    showRandomSelection(drawn);
+    showRandomSelection(drawn, scopeDates);
   }
-  function showRandomSelection(drawn) {
+  function showRandomSelection(drawn, scopeDates = selectedHistoryDates()) {
     saveHistoryView(drawn);
     clearTimers();
     state = {mode: 'randomSelection', origin: 'history', date: drawn[0], drawn};
