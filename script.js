@@ -48,7 +48,19 @@
       error.hidden = false; button.disabled = false; button.textContent = '링크 저장';
     }
   }
-  let activeTab = 'review';
+  const viewStorageKey = 'pe:lastView';
+  function readView(key) {
+    try { return JSON.parse(localStorage.getItem(key)); }
+    catch (_) { return null; }
+  }
+  function writeView(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+  const savedTab = readView(viewStorageKey);
+  let activeTab = tabs.some(button => button.dataset.tab === savedTab) ? savedTab : 'review';
+  let historyOwner = null;
+  let restoreDetail = false;
+  let restoreRandom = [];
   let historyFilter = 'all';
   let historyScope = 'month';
   let historyWeek = null;
@@ -80,10 +92,41 @@
     if (returnToHistoryLesson) document.querySelector('.history-detail')?.scrollIntoView({block:'start'});
     else window.scrollTo(0, 0);
   }
+  function updateActiveTab() {
+    tabs.forEach(button => {
+      const selected = button.dataset.tab === activeTab;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-selected', String(selected));
+    });
+  }
   function switchTab(tab) {
     activeTab = tab;
-    tabs.forEach(button => { const on = button.dataset.tab === tab; button.classList.toggle('active', on); button.setAttribute('aria-selected', String(on)); });
+    updateActiveTab();
+    writeView(viewStorageKey, activeTab);
     showHome();
+  }
+  updateActiveTab();
+
+  function restoreHistoryView(uid) {
+    if (uid === historyOwner) return;
+    historyOwner = uid;
+    const saved = readView(`${viewStorageKey}:${uid}`);
+    historyScope = ['month', 'last', 'previous'].includes(saved?.scope) ? saved.scope : 'month';
+    historyFilter = ['all', 'listened', 'new'].includes(saved?.filter) ? saved.filter : 'all';
+    historyPreviousMonth = /^\d{4}-\d{2}$/.test(saved?.month || '') ? saved.month : null;
+    historyWeek = /^\d{4}-\d{2}-\d{2}$/.test(saved?.week || '') ? saved.week : null;
+    historyDate = lessons[saved?.date] && saved.date < today ? saved.date : null;
+    restoreDetail = Boolean(historyDate);
+    restoreRandom = Array.isArray(saved?.drawn)
+      ? [...new Set(saved.drawn)].filter(date => typeof date === 'string' && Object.hasOwn(lessons, date) && date < today).slice(0, 3)
+      : [];
+  }
+  function saveHistoryView(drawn = []) {
+    if (!historyOwner || window.PE_SYNC?.user?.uid !== historyOwner) return;
+    writeView(`${viewStorageKey}:${historyOwner}`, {
+      scope: historyScope, filter: historyFilter, month: historyPreviousMonth,
+      week: historyWeek, date: historyDate, drawn
+    });
   }
   tabs.forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
 
@@ -96,7 +139,20 @@
     clearInterval(readTicker); readTicker = null; readingStart = null; readingElapsed = 0; readingCompleted = false;
     if (activeTab === 'history') {
       if (!window.PE_SYNC?.user) { home.innerHTML = '<div class="lesson-card"><h2>지난 수업</h2><p class="lesson-desc">지난 수업을 보려면 로그인해 주세요.</p></div>'; return; }
-      renderHistory(); return;
+      restoreHistoryView(window.PE_SYNC.user.uid);
+      if (restoreRandom.length && window.PE_SYNC.ready) {
+        const drawn = restoreRandom;
+        restoreRandom = [];
+        restoreDetail = false;
+        showRandomSelection(drawn);
+      } else {
+        renderHistory();
+        if (restoreDetail) {
+          restoreDetail = false;
+          document.querySelector('.history-detail')?.scrollIntoView({block: 'start'});
+        }
+      }
+      return;
     }
     const date = activeTab === 'review' ? today : tomorrow;
     const lesson = lessons[date];
@@ -124,7 +180,16 @@
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
     document.getElementById('manualEpisodeForm')?.addEventListener('submit', saveManualEpisode);
     document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
-    document.getElementById('weeklyReviewButton')?.addEventListener('click', () => { historyScope = 'month'; historyWeek = weekStart(today); historyDate = null; switchTab('history'); });
+    document.getElementById('weeklyReviewButton')?.addEventListener('click', () => {
+      if (window.PE_SYNC?.user) restoreHistoryView(window.PE_SYNC.user.uid);
+      historyFilter = 'all';
+      historyScope = 'month';
+      historyWeek = weekStart(today);
+      historyDate = null;
+      restoreRandom = [];
+      restoreDetail = false;
+      switchTab('history');
+    });
     const readingButton = document.getElementById('readingButton');
     if (readingButton) readingButton.addEventListener('click', toggleReading);
     document.getElementById('readingReset')?.addEventListener('click', resetReading);
@@ -344,11 +409,14 @@
   function restartRandomAfterReview() {
     const completedDate = state?.date;
     if (!window.PE_SYNC?.user) { switchTab('history'); return; }
+    restoreHistoryView(window.PE_SYNC.user.uid);
+    restoreRandom = [];
     if (state?.origin === 'review') { historyFilter = 'all'; historyScope = 'month'; historyWeek = null; }
     const dates = selectedHistoryDates();
     if (!dates.length) { switchTab('history'); return; }
     activeTab = 'history';
-    tabs.forEach(button => { const on = button.dataset.tab === 'history'; button.classList.toggle('active', on); button.setAttribute('aria-selected', String(on)); });
+    updateActiveTab();
+    writeView(viewStorageKey, activeTab);
     drawRandomLesson(dates, completedDate);
   }
   function renderHistory() {
@@ -368,6 +436,7 @@
     const listened = allDates.filter(date => matchesHistoryFilter(date, 'listened')).length;
     const filters = {all: '전체', listened: `듣고 복습 전${recordsReady ? ` ${listened}개` : ''}`, new: '처음 공부'};
     if (historyDate && !allDates.includes(historyDate)) historyDate = null;
+    if (!restoreRandom.length) saveHistoryView();
     const lesson = lessons[historyDate];
     const scopeNames = {month:'이번 달',last:'저번 달',previous:'이전 달'};
     home.innerHTML = `<div class="lesson-card history-card">
@@ -451,6 +520,10 @@
         || reviewCount(a.date) - reviewCount(b.date) || a.tie - b.tie)
       .slice(0, 3).map(entry => entry.date);
     if (!drawn.length) return;
+    showRandomSelection(drawn);
+  }
+  function showRandomSelection(drawn) {
+    saveHistoryView(drawn);
     clearTimers();
     state = {mode: 'randomSelection', origin: 'history', date: drawn[0], drawn};
     document.body.classList.add('is-playing');
@@ -584,6 +657,10 @@
   async function start(mode, date) {
     if (!lessons[date]) return;
     const origin = activeTab;
+    if (origin === 'history') {
+      historyDate = date;
+      saveHistoryView();
+    }
     if (!Array.isArray(lessons[date].items)) {
       clearTimers();
       const loading = {mode: 'loadingLesson', origin, date};
@@ -924,6 +1001,7 @@
     else if (state.mode === 'practice' && state.index >= (state.practiceItems?.length || lessons[state.date].practiceItems?.length || 5)) renderPracticeDone();
   });
   window.addEventListener('pe-lessons-updated', () => {
+    if (window.PE_LESSONS_STATUS === 'signin') historyOwner = null;
     if (window.PE_LESSONS_STATUS !== 'ready' && state) { clearTimers(); state = null; document.body.classList.remove('is-playing'); game.classList.add('hidden'); home.classList.remove('hidden'); }
     refreshListenControls();
     if (!state) renderHome();
