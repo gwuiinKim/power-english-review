@@ -104,6 +104,7 @@
     writeView(viewStorageKey, activeTab);
     showHome();
   }
+  tabs.forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
   updateActiveTab();
 
   function restoreHistoryView(uid) {
