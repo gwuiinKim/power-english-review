@@ -2,12 +2,15 @@
 import {episodeCoverage} from './episode-coverage.js?v=20261215-73';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {getFirestore, doc, writeBatch, getDocFromServer} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import {getFirestore, doc, writeBatch, getDocFromServer, runTransaction} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const app = initializeApp(window.PE_FIREBASE_CONFIG);
 const auth = getAuth(app), db = getFirestore(app);
 const status = document.getElementById('status'), login = document.getElementById('login');
 const controls = document.getElementById('controls'), fileInput = document.getElementById('lessonFile');
 const upload = document.getElementById('upload'), summary = document.getElementById('summary');
+const listenCorrection = document.getElementById('listenCorrection');
+const correctListenCounts = document.getElementById('setReviewedListenCounts');
+const listenCorrectionStatus = document.getElementById('listenCorrectionStatus');
 const owner = '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
 let entries = null, busy = false, generation = 0, selectionId = 0;
 const episodeReport = document.getElementById('episodeReport');
@@ -60,6 +63,8 @@ onAuthStateChanged(auth, user => {
   entries = null; fileInput.value = ''; summary.textContent = ''; upload.disabled = true;
   episodeReport.textContent = ''; recheckEpisodes.disabled = true;
   login.hidden = !!user; controls.hidden = user?.uid !== owner;
+  listenCorrection.hidden = user?.uid !== owner;
+  if (listenCorrection.hidden) listenCorrectionStatus.textContent = '';
   status.textContent = !user ? '로그인하세요.' : user.uid === owner ? '관리자 계정 확인됨' : '교재 쓰기 권한이 없는 계정입니다.';
 });
 fileInput.onchange = async () => {
@@ -120,4 +125,36 @@ upload.onclick = async () => {
     status.textContent = `완료: ${selected.length}일 저장 내용 일치 · 신규 ${added}일 · 방송 링크 ${coverage.linked.length}일 확인${coverage.pending.length ? ` · 공개 대기 ${coverage.pending.length}일` : ''} · 복습 횟수·저장한 문장 변경 없음`;
   } catch (error) { status.textContent = `확인 필요: ${error.code || error.message}`; }
   finally { busy = false; fileInput.disabled = false; recheckEpisodes.disabled = !entries; upload.disabled = !linksReady || !entries || auth.currentUser?.uid !== owner; }
+};
+
+correctListenCounts.onclick = async () => {
+  const uid = auth.currentUser?.uid;
+  if (uid !== owner) return;
+  const currentGeneration = generation;
+  const progress = doc(db, 'users', uid, 'data', 'reviews');
+  correctListenCounts.disabled = true;
+  listenCorrectionStatus.textContent = '청취 기록 확인 중…';
+  try {
+    const result = await runTransaction(db, async transaction => {
+      const data = (await transaction.get(progress)).data() || {};
+      if (generation !== currentGeneration || auth.currentUser?.uid !== uid) throw Error('로그인 상태가 변경됐어요.');
+      const dates = Object.keys(data).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(data[date]) && data[date] > 0);
+      const changed = dates.filter(date => data.listenCounts?.[date] !== 1);
+      if (changed.length) {
+        const listenCounts = Object.fromEntries(changed.map(date => [date, 1]));
+        transaction.set(progress, {listenCounts}, {merge: true});
+      }
+      return {dates, changed: changed.length};
+    });
+    const verified = (await getDocFromServer(progress)).data() || {};
+    if (generation !== currentGeneration) return;
+    const allMatched = result.dates.every(date => verified.listenCounts?.[date] === 1);
+    listenCorrectionStatus.textContent = allMatched
+      ? `복습한 날짜 ${result.dates.length}개 모두 청취 1회 확인 · ${result.changed}개 변경`
+      : '저장 확인 중 청취 기록이 다시 변경됐어요. 현재 계정 기록을 확인해 주세요.';
+  } catch (_) {
+    if (generation === currentGeneration) listenCorrectionStatus.textContent = '청취 기록을 확인하거나 보정하지 못했어요. 다시 시도해 주세요.';
+  } finally {
+    correctListenCounts.disabled = false;
+  }
 };

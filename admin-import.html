@@ -1,4 +1,12 @@
 <!doctype html>
 <html lang="ko">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>교재 자료 추가 · Power English Review</title><link rel="stylesheet" href="style.css?v=20261215-69"></head>
-<body><main class="app-shell"><section class="panel"><div class="lesson-card"><h1 style="font-size:28px">교재 자료 추가</h1><p class="hint">관리자 계정으로 로그인하고 기기의 JSON 파일을 선택하세요. 파일 내용은 공개 사이트에 저장되지 않으며, 해당 날짜의 비공개 Firebase 교재 문서에만 반영됩니다.</p><p id="status" role="status">계정 확인 중</p><button class="btn solo-action" id="login" hidden>Google로 로그인</button><div id="controls" hidden><label for="lessonFile">비공개 교재 JSON 파일</label><input id="lessonFile" type="file" accept=".json,application/json" style="display:block;margin:16px 0"><p id="summary"></p><div id="episodeReport" aria-live="polite"></div><button class="btn alt solo-action" id="recheckEpisodes" disabled>방송 링크 다시 확인</button><button class="btn solo-action" id="upload" disabled>교재 추가 및 검증</button></div></div></section></main><script src="firebase-config.js"></script><script src="ebs-episodes.js?v=20261215-73"></script><script type="module" src="admin-import.js?v=20261215-73"></script></body></html>
+<body><main class="app-shell"><section class="panel"><div class="lesson-card"><h1 style="font-size:28px">교재 자료 추가</h1><p class="hint">관리자 계정으로 로그인하고 기기의 JSON 파일을 선택하세요. 파일 내용은 공개 사이트에 저장되지 않으며, 해당 날짜의 비공개 Firebase 교재 문서에만 반영됩니다.</p><p id="status" role="status">계정 확인 중</p><button class="btn solo-action" id="login" hidden>Google로 로그인</button><div id="controls" hidden><label for="lessonFile">비공개 교재 JSON 파일</label><input id="lessonFile" type="file" accept=".json,application/json" style="display:block;margin:16px 0"><p id="summary"></p><div id="episodeReport" aria-live="polite"></div><button class="btn alt solo-action" id="recheckEpisodes" disabled>방송 링크 다시 확인</button><button class="btn solo-action" id="upload" disabled>교재 추가 및 검증</button></div>
+</div></section>
+<section class="lesson-card" id="listenCorrection" hidden>
+  <h2>청취 기록 보정</h2>
+  <p class="hint">이 계정에서 복습한 모든 날짜의 청취 횟수를 1회로 맞춥니다.</p>
+  <button class="btn alt" type="button" id="setReviewedListenCounts">복습한 날짜를 청취 1회로 맞추기</button>
+  <p id="listenCorrectionStatus" role="status"></p>
+</section>
+</main><script src="firebase-config.js"></script><script src="ebs-episodes.js?v=20261215-73"></script><script type="module" src="admin-import.js?v=20261216-86"></script></body></html>

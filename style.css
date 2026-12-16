@@ -151,7 +151,7 @@
 .listen-return p { margin: 4px 0 0; font-size: 14px; }
 .listen-return .text-button { margin-left: auto; min-height: 44px; }
 .listen-return[hidden], .listen-feedback[hidden] { display: none; }
-.listen-feedback { position: fixed; z-index: 20; inset: auto 16px max(12px, env(safe-area-inset-bottom)); max-width: 480px; margin-inline: auto; box-shadow: 0 4px 16px #102d2b29; justify-content: space-between; }
+.listen-feedback { position: fixed; z-index: 20; inset: auto 16px calc(max(12px, env(safe-area-inset-bottom)) + 14px); max-width: 480px; margin-inline: auto; box-shadow: 0 4px 16px #102d2b29; justify-content: space-between; }
 .random-lessons { display: grid; gap: 14px; margin-block: 20px; }
 .random-lesson { padding: 16px; border: 1px solid #d8e3da; border-radius: 15px; }
 .random-lesson h3 { margin: 0; }
