@@ -263,3 +263,9 @@
 }
 
 .random-back { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+
+.history-lesson-page { max-width: 800px; margin-inline: auto; }
+.history-lesson-page .game-top { margin-bottom: 14px; }
+.history-lesson-page .kicker { margin: 0; }
+.history-lesson-page h2 { overflow-wrap: anywhere; }
+.history-lesson-page-counts { margin: 10px 0 2px; color: #315d47; font-size: 14px; font-weight: 700; }

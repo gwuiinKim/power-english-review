@@ -64,10 +64,10 @@
   const savedTab = readView(viewStorageKey);
   let activeTab = tabs.some(button => button.dataset.tab === savedTab) ? savedTab : 'review';
   let historyOwner = null;
-  let restoreDetail = false;
   let restoreRandom = null;
   let historyMonth = recentHistoryMonths[0];
   let historyDate = null;
+  let historyListPosition = null;
   let state = null;
   let ticker = null;
   let readTicker = null;
@@ -89,11 +89,22 @@
     ticker = null;
   }
   function showHome() {
-    const returnToHistoryLesson = !!state && state.mode !== 'randomSelection'
-      && state.origin !== 'saved' && activeTab === 'history' && !!historyDate;
-    clearTimers(); state = null; document.body.classList.remove('is-playing'); game.classList.add('hidden'); home.classList.remove('hidden'); renderHome();
-    if (returnToHistoryLesson) document.querySelector('.history-detail')?.scrollIntoView({block:'start'});
-    else window.scrollTo(0, 0);
+    clearTimers();
+    state = null;
+    game.classList.add('hidden');
+    home.classList.remove('hidden');
+    renderHome();
+    window.scrollTo(0, 0);
+  }
+  function showHistoryList() {
+    const position = historyListPosition;
+    historyDate = null;
+    historyListPosition = null;
+    restoreRandom = null;
+    showHome();
+    if (!position) return;
+    home.querySelector(`[data-date="${position.date}"]`)?.focus({preventScroll: true});
+    window.scrollTo(0, position.y);
   }
   function updateActiveTab() {
     tabs.forEach(button => {
@@ -118,8 +129,9 @@
     const legacyMonth = saved?.scope === 'previous' ? saved.month : recentHistoryMonths[saved?.scope === 'last' ? 1 : 0];
     const month = saved?.selectedMonth ?? legacyMonth;
     historyMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') ? month : recentHistoryMonths[0];
-    historyDate = lessons[saved?.date] && saved.date < today ? saved.date : null;
-    restoreDetail = Boolean(historyDate);
+    historyDate = Object.hasOwn(lessons, saved?.date) && saved.date < today ? saved.date : null;
+    const position = saved?.listPosition;
+    historyListPosition = position && position.date === historyDate && Number.isFinite(position.y) && position.y >= 0 ? position : null;
     const randomDate = saved?.randomDate ?? saved?.drawn?.[0];
     const randomPool = (saved?.randomPool ?? saved?.filter) === 'listened' ? 'listened' : 'month';
     if (typeof randomDate === 'string' && Object.hasOwn(lessons, randomDate) && randomDate < today) {
@@ -132,11 +144,12 @@
   function saveHistoryView(randomDate = null, randomPool = null) {
     if (!historyOwner || window.PE_SYNC?.user?.uid !== historyOwner) return;
     writeView(`${viewStorageKey}:${historyOwner}`, {
-      selectedMonth: historyMonth, date: historyDate, randomDate, randomPool
+      selectedMonth: historyMonth, date: historyDate, listPosition: historyListPosition, randomDate, randomPool
     });
   }
 
   function renderHome() {
+    document.body.classList.remove('is-playing');
     if (window.PE_LESSONS_STATUS !== "ready") {
       const message = window.PE_LESSONS_STATUS === "signin" ? "교재 자료를 보려면 Google 계정으로 로그인하세요." : window.PE_LESSONS_STATUS === "denied" ? "이 계정에는 교재 자료 접근 권한이 없습니다." : window.PE_LESSONS_STATUS === "error" ? "교재 자료를 불러오지 못했어요. 새로고침해 주세요." : "학습 화면을 준비하고 있어요.";
       home.innerHTML = `<div class="lesson-card"><p class="lesson-desc">${message}</p></div>`;
@@ -149,15 +162,12 @@
       if (restoreRandom && window.PE_SYNC.ready) {
         const {date, pool} = restoreRandom;
         restoreRandom = null;
-        restoreDetail = false;
         if (selectedHistoryDates(pool).includes(date)) showRandomSelection(date, pool);
         else renderHistory();
+      } else if (historyDate && !restoreRandom) {
+        renderHistoryLesson(historyDate);
       } else {
         renderHistory();
-        if (restoreDetail) {
-          restoreDetail = false;
-          document.querySelector('.history-detail')?.scrollIntoView({block: 'start'});
-        }
       }
       return;
     }
@@ -191,8 +201,8 @@
       if (window.PE_SYNC?.user) restoreHistoryView(window.PE_SYNC.user.uid);
       historyMonth = recentHistoryMonths[0];
       historyDate = null;
+      historyListPosition = null;
       restoreRandom = null;
-      restoreDetail = false;
       switchTab('history');
     });
     const readingButton = document.getElementById('readingButton');
@@ -442,9 +452,7 @@
     const recordsReady = window.PE_SYNC.ready;
     const listened = selectedHistoryDates('listened');
     const monthLabel = historyMonthLabel(historyMonth);
-    if (historyDate && !dates.includes(historyDate)) historyDate = null;
     if (!restoreRandom) saveHistoryView();
-    const lesson = lessons[historyDate];
     home.innerHTML = `<div class="history-card">
       <section class="lesson-card history-overview">
         <div class="history-title-row">
@@ -475,19 +483,12 @@
           <button class="btn" type="button" id="randomReview" ${dates.length && recordsReady ? '' : 'disabled'}>${monthLabel} 복습 시작 <span aria-hidden="true">→</span></button>
         </div>
         ${dates.length ? `<div class="history-lesson-list">${historyLessonRows(dates)}</div>` : '<div class="empty history-list-empty">이 달에 수업 자료가 없어요.</div>'}
-      ${lesson ? `<div class="history-detail"><p class="kicker">${escape(formatDate(historyDate))}<span class="review-count-label">${progressLabel(historyDate)}</span></p><h2>${escape(lesson.topic)}</h2><h3>${escape(lesson.topicKo)}</h3>${episodeAction(historyDate)}
-        <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
-        <div class="review-actions">
-        <button class="btn history-dialog-open" data-action="reviewJourney">${lessonStartLabel(historyDate)}</button>
-        <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
-        <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
-        </div>
-      </div>` : ''}
       </section>
     </div>`;
     home.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => {
       historyMonth = button.dataset.month;
       historyDate = null;
+      historyListPosition = null;
       restoreRandom = null;
       renderHome();
       home.querySelector(`[data-month="${historyMonth}"]`)?.focus({preventScroll: true});
@@ -495,6 +496,7 @@
     document.getElementById('historyMonth')?.addEventListener('change', event => {
       historyMonth = event.currentTarget.value;
       historyDate = null;
+      historyListPosition = null;
       restoreRandom = null;
       renderHome();
       document.getElementById('historyMonth')?.focus({preventScroll: true});
@@ -502,8 +504,36 @@
     document.getElementById('randomReview').addEventListener('click', () => drawRandomLesson('month'));
     document.getElementById('listenedReview').addEventListener('click', () => drawRandomLesson('listened'));
     document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
-    home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; renderHome(); document.querySelector('.history-detail')?.scrollIntoView({block:'start',behavior:'smooth'}); }));
-    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, historyDate)));
+    home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => {
+      historyDate = button.dataset.date;
+      historyListPosition = {date: historyDate, y: window.scrollY};
+      renderHistoryLesson(historyDate);
+      window.scrollTo(0, 0);
+      home.querySelector('.history-lesson-page h2')?.focus({preventScroll: true});
+    }));
+  }
+  function renderHistoryLesson(date) {
+    const lesson = lessons[date];
+    document.body.classList.add('is-playing');
+    saveHistoryView();
+    home.innerHTML = `<section class="lesson-card history-lesson-page">
+      <div class="game-top">
+        <p class="kicker">${escape(formatDate(date))} · 지난 수업</p>
+        <button class="text-button random-back" type="button" id="historyLessonBack"><span aria-hidden="true">←</span> 목록으로</button>
+      </div>
+      <h2 lang="en" tabindex="-1">${escape(lesson.topic)}</h2>
+      <h3>${escape(lesson.topicKo)}</h3>
+      <p class="history-lesson-page-counts" data-listen-progress="${date}">${progressLabel(date)}</p>
+      ${episodeAction(date)}
+      <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
+      <div class="review-actions">
+        <button class="btn solo-action" data-action="reviewJourney">${lessonStartLabel(date)}</button>
+        <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
+        <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
+      </div>
+    </section>`;
+    document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
+    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
   }
   async function showSavedSentences() {
     clearTimers();
@@ -577,7 +607,7 @@
     game.querySelector('[data-random-start]').addEventListener('click', () => start('reviewJourney', date, pool));
     document.getElementById('randomRedraw')?.addEventListener('click', () => drawRandomLesson(pool, date));
     document.getElementById('randomBack').addEventListener('click', () => {
-      showHome();
+      showHistoryList();
       const returnButton = document.getElementById(pool === 'listened' ? 'listenedReview' : 'randomReview');
       const focusTarget = returnButton && !returnButton.disabled ? returnButton : home.querySelector('[data-month][aria-pressed="true"], #historyMonth');
       focusTarget?.focus({preventScroll: true});
@@ -694,7 +724,8 @@
     if (!lessons[date]) return;
     const origin = activeTab;
     if (origin === 'history') {
-      historyDate = date.startsWith(historyMonth) ? date : null;
+      if (historyDate !== date) historyListPosition = null;
+      historyDate = date;
       saveHistoryView();
     }
     if (!Array.isArray(lessons[date].items)) {
