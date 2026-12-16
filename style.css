@@ -160,7 +160,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.history-saved, .history-filter-select, .history-month-select {
+.history-saved, .history-month-select {
   min-height: 44px;
   border: 1px solid #9ebbae;
   border-radius: 10px;
@@ -200,16 +200,13 @@
 }
 .history-review-card p { margin: 6px 0 0; color: #405f4d; font-size: 14px; line-height: 1.45; }
 .history-review-card .btn { background: #14583e; flex-shrink: 0; min-height: 44px; padding: 10px 16px; }
-.history-review-card .btn:disabled, .history-new-start:disabled { opacity: .55; cursor: default; filter: none; }
-.history-review-card .btn span, .history-new-start span { margin-left: 4px; }
+.history-review-card .btn:disabled { opacity: .55; cursor: default; filter: none; }
+.history-review-card .btn span { margin-left: 4px; }
 .history-range { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: #cce9d3; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .history-review-card-month { margin-top: 14px; padding: 10px 14px; }
 .history-review-card-month h4 { margin: 0; font-size: 17px; }
 .history-month-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #bfd1c7; margin-top: 12px; }
-.history-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
-.history-new-start { color: #154432; min-height: 44px; white-space: nowrap; }
 .history-card .history-browse-row h3 { margin: 0; color: #102d2b; font-weight: 800; font-size: 22px; letter-spacing: -.04em; }
-.history-filter-select { max-width: 58%; }
 .history-period-tabs { display: flex; flex: 1; max-width: 420px; }
 .history-period-tabs button {
   flex: 1;
@@ -249,10 +246,10 @@
 .history-lesson-text .history-lesson-counts { width: fit-content; padding: 2px 0; font-size: 13px; font-weight: 700; }
 .history-lesson-text .needs-review { padding-inline: 6px; border-radius: 5px; background: #e9f5e9; color: #22553e; }
 .history-lesson-arrow { color: #19563c; font-size: 26px; line-height: 1; }
-.history-saved:focus-visible, .history-filter-select:focus-visible, .history-period-tabs button:focus-visible, .history-lesson-row:focus-visible { outline: 2px solid #287a54; outline-offset: 2px; }
+.history-saved:focus-visible, .history-period-tabs button:focus-visible, .history-lesson-row:focus-visible { outline: 2px solid #287a54; outline-offset: 2px; }
 @media (max-width: 480px) {
   .history-title-row { flex-wrap: wrap; }
-  .history-saved, .history-filter-select { padding-inline: 8px; }
+  .history-saved { padding-inline: 8px; }
   .history-review-card { gap: 10px; padding: 13px; }
   .history-card .history-review-card h3 { font-size: 18px; }
   .history-review-card .btn { padding-inline: 10px; font-size: 14px; }
