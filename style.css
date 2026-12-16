@@ -354,3 +354,8 @@
   .random-selection { padding-inline: 14px; }
   .random-lesson { padding-inline: 10px; }
 }
+
+@media (max-width: 380px) {
+  .random-selection, .random-lesson { padding-inline: 7px; }
+  .random-selection .daily-broadcast, .random-selection .listen-control { column-gap: 4px; }
+}
