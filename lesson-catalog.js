@@ -1,5 +1,265 @@
 // Public index: dates, titles, and content versions only.
 window.POWER_ENGLISH_CATALOG = {
+  "2026-03-02": {
+    "topic": "Cooking on a Budget: I’m Trying to Stretch My Money",
+    "topicKo": "알뜰하게 요리하기: 돈을 아껴 쓰려는 중이야",
+    "version": "96cd3002f5c64c56"
+  },
+  "2026-03-03": {
+    "topic": "Travel Photography Tips: I Usually Just Point and Shoot",
+    "topicKo": "여행 사진 촬영 팁: 나는 보통 그냥 대고 찍기만 해",
+    "version": "2e09a048ec2f4f3c"
+  },
+  "2026-03-04": {
+    "topic": "Back to Uni: I Want to Start Off on the Right Foot This Year",
+    "topicKo": "대학교 복귀: 올해는 제대로 시작하고 싶어요",
+    "version": "b48306ed6ecda691"
+  },
+  "2026-03-05": {
+    "topic": "Winter Workouts: I’m So Tired of Running on the Treadmill",
+    "topicKo": "겨울 운동: 러닝머신에서 뛰는 건 정말 지겨워",
+    "version": "77073f7a14d8468f"
+  },
+  "2026-03-06": {
+    "topic": "First Overseas Business Trip: It’s Normal to Feel Nervous",
+    "topicKo": "첫 해외 출장: 긴장되는 게 당연해",
+    "version": "9955be9ca2b64c52"
+  },
+  "2026-03-07": {
+    "topic": "The Benefits of Forest Bathing",
+    "topicKo": "삼림욕의 이점",
+    "version": "1843b2e8118fb906"
+  },
+  "2026-03-09": {
+    "topic": "Cooking on a Budget: Buy in Bulk When Prices Are Low",
+    "topicKo": "알뜰하게 요리하기: 가격이 쌀 때 대량으로 구매해",
+    "version": "54177682c83c6588"
+  },
+  "2026-03-10": {
+    "topic": "Travel Photography Tips: Practice Makes Perfect",
+    "topicKo": "여행 사진 촬영 팁: 연습하면 완벽해져",
+    "version": "b884ddafff2536bc"
+  },
+  "2026-03-11": {
+    "topic": "Back to Uni: How’s Your Packing Coming Along?",
+    "topicKo": "대학교 복귀: 짐 싸는 건 잘 되어 가니?",
+    "version": "0eae6c27149c37b8"
+  },
+  "2026-03-12": {
+    "topic": "Winter Workouts: We’ll Be in Great Shape by Spring",
+    "topicKo": "겨울 운동: 봄이 되면 우린 몸매가 탄탄하게 잡힐 거야",
+    "version": "cb39a659066b572e"
+  },
+  "2026-03-13": {
+    "topic": "First Overseas Business Trip: Remember to Dress the Part",
+    "topicKo": "첫 해외 출장: 상황에 맞게 차려입는 거 잊지 마",
+    "version": "58360bfb4951c3e0"
+  },
+  "2026-03-14": {
+    "topic": "Antarctic Ozone Hole Begins to Heal, Scientists Say",
+    "topicKo": "과학자들에 따르면, 남극의 오존층 구멍이 회복되기 시작",
+    "version": "16f5812519b99b87"
+  },
+  "2026-03-16": {
+    "topic": "Cooking on a Budget: Little Changes Add Up",
+    "topicKo": "알뜰하게 요리하기: 작은 변화들이 모여 큰 차이를 만들어",
+    "version": "1999eb633eecf211"
+  },
+  "2026-03-17": {
+    "topic": "Travel Photography Tips: A Little Editing Is Fine",
+    "topicKo": "여행 사진 촬영 팁: 약간의 편집은 괜찮아",
+    "version": "e35bd2d06efe1ad0"
+  },
+  "2026-03-18": {
+    "topic": "Back to Uni: I Want to Make the Most of My Last Year",
+    "topicKo": "대학교 복귀: 마지막 학년을 최대한 알차게 보내고 싶어요",
+    "version": "03f0e23d96d87882"
+  },
+  "2026-03-19": {
+    "topic": "Winter Workouts: It’s a Nice Challenge for Both of Us",
+    "topicKo": "겨울 운동: 우리 둘 모두에게 기분 좋은 도전이야",
+    "version": "451e8e3694e9f348"
+  },
+  "2026-03-20": {
+    "topic": "First Overseas Business Trip: I’ll Try to Ask Smart Questions",
+    "topicKo": "첫 해외 출장: 스마트한 질문들을 하도록 노력해 볼게",
+    "version": "2e8993f8733a1eb3"
+  },
+  "2026-03-21": {
+    "topic": "The Downside of Fame",
+    "topicKo": "명성의 부정적인 면",
+    "version": "3ab18cd957328eec"
+  },
+  "2026-03-23": {
+    "topic": "Cooking on a Budget: Cheap Doesn’t Mean Unhealthy",
+    "topicKo": "알뜰하게 요리하기: 저렴하다고 해서 건강에 나쁜 건 아니야",
+    "version": "1071a8d79e334a50"
+  },
+  "2026-03-24": {
+    "topic": "Travel Photography Tips: Don’t Be Afraid to Think Outside the Box",
+    "topicKo": "여행 사진 촬영 팁: 고정 관념에서 벗어나는 걸 두려워하지 마",
+    "version": "333bc16011711a8d"
+  },
+  "2026-03-25": {
+    "topic": "Back to Uni: I’m Finally in the Home Stretch",
+    "topicKo": "대학교 복귀: 드디어 마지막 단계에 접어들었어요",
+    "version": "2fb903af46d83912"
+  },
+  "2026-03-26": {
+    "topic": "Winter Workouts: I Feel like I’m Back in Fighting Shape",
+    "topicKo": "겨울 운동: 몸이 최상의 컨디션을 되찾은 기분이야",
+    "version": "b8325e78e777c749"
+  },
+  "2026-03-27": {
+    "topic": "First Overseas Business Trip: Use Common Sense in Every Situation",
+    "topicKo": "첫 해외 출장: 모든 상황에서 상식적으로 행동해",
+    "version": "0c2e46762ecfc477"
+  },
+  "2026-03-28": {
+    "topic": "How Young Is Too Young for a Smartphone?",
+    "topicKo": "스마트폰을 갖기에 너무 어린 나이는 몇 살일까?",
+    "version": "60c6e12a7d127773"
+  },
+  "2026-03-30": {
+    "topic": "Cooking on a Budget: I’m Eating Better Than Before",
+    "topicKo": "알뜰하게 요리하기: 예전보다 더 잘 먹고 있어",
+    "version": "ea9baf611a64fdd6"
+  },
+  "2026-03-31": {
+    "topic": "Travel Photography Tips: You Really Got Up Close and Personal",
+    "topicKo": "여행 사진 촬영 팁: 아주 바짝 붙어서 찍었구나",
+    "version": "87daec29a5ce26e4"
+  },
+  "2026-04-01": {
+    "topic": "Spring Decluttering: We Can’t Ignore It Anymore",
+    "topicKo": "봄맞이 정리정돈: 우린 이제 외면할 수 없어",
+    "version": "4b143bdbb59b766d"
+  },
+  "2026-04-02": {
+    "topic": "Digital Detox: I Feel Completely Burned Out",
+    "topicKo": "디지털 디톡스: 완전히 번아웃된 기분이야",
+    "version": "5d54825178e24069"
+  },
+  "2026-04-03": {
+    "topic": "Making a Career Change: I’ve Been Testing the Waters",
+    "topicKo": "경력 전환하기: 가능성을 타진하고 있어",
+    "version": "906b4111ffed89f5"
+  },
+  "2026-04-04": {
+    "topic": "Scalp Treatments Are the Next Big Thing",
+    "topicKo": "차기 대세가 될 두피 관리",
+    "version": "9c9bc3b4989d8378"
+  },
+  "2026-04-06": {
+    "topic": "Trying New Cuisines: Let’s Explore What the City Has to Offer",
+    "topicKo": "새로운 요리 도전하기: 이 도시의 먹거리를 탐색해 보자",
+    "version": "2c6488bcf62f1035"
+  },
+  "2026-04-07": {
+    "topic": "Travel Mishaps: Did I Leave Something Important Behind?",
+    "topicKo": "여행 중 실수: 내가 중요한 걸 두고 왔나?",
+    "version": "789619849df5c95a"
+  },
+  "2026-04-08": {
+    "topic": "Spring Decluttering: It Feels Good to Have a Plan",
+    "topicKo": "봄맞이 정리정돈: 계획이 있으니 기분이 좋네",
+    "version": "6e1faea07b4ea67e"
+  },
+  "2026-04-09": {
+    "topic": "Digital Detox: I Think I Need to Take a Step Back",
+    "topicKo": "디지털 디톡스: 한 걸음 뒤로 물러나야 할 것 같아",
+    "version": "84de5e83f2e281af"
+  },
+  "2026-04-10": {
+    "topic": "Making a Career Change: You Can Have a Backup Plan",
+    "topicKo": "경력 전환하기: 차선책을 세워 둘 수도 있지",
+    "version": "49a593de41325dd5"
+  },
+  "2026-04-11": {
+    "topic": "Shrinking Hotel Rooms to Boost Profits",
+    "topicKo": "수익 증진을 위한 호텔 객실 슬림화",
+    "version": "16351c337f9ef414"
+  },
+  "2026-04-13": {
+    "topic": "Trying New Cuisines: Let’s Give It a Shot",
+    "topicKo": "새로운 요리 도전하기: 한번 시도해 보자",
+    "version": "d832815295d273fb"
+  },
+  "2026-04-14": {
+    "topic": "Travel Mishaps: It Slipped My Mind When I Was Packing",
+    "topicKo": "여행 중 실수: 짐을 쌀 때 깜빡했어",
+    "version": "8ad58ca08816f992"
+  },
+  "2026-04-15": {
+    "topic": "Spring Decluttering: We Can Make Room for Things We Actually Use",
+    "topicKo": "봄맞이 정리정돈: 우리가 실제로 사용하는 것들을 위한 공간을 만들 수 있어",
+    "version": "3d0fe5aa46bdf682"
+  },
+  "2026-04-16": {
+    "topic": "Digital Detox: I’m Going to Quit Cold Turkey",
+    "topicKo": "디지털 디톡스: 단번에 완전히 끊을 거야",
+    "version": "b80fb79dabc699d4"
+  },
+  "2026-04-17": {
+    "topic": "Making a Career Change: I’ve Already Got Three Clients",
+    "topicKo": "경력 전환하기: 이미 고객을 세 명이나 확보했어",
+    "version": "5e11732286f0e186"
+  },
+  "2026-04-18": {
+    "topic": "Why Luxury Investing Is Losing Its Shine",
+    "topicKo": "럭셔리 투자가 매력을 잃고 있는 이유",
+    "version": "d2e93a20e4e685e1"
+  },
+  "2026-04-20": {
+    "topic": "Trying New Cuisines: I’m Up for Anything",
+    "topicKo": "새로운 요리 도전하기: 난 뭐든 좋아",
+    "version": "449ba7a2f6fca2c6"
+  },
+  "2026-04-21": {
+    "topic": "Travel Mishaps: I Forgot My Medicine!",
+    "topicKo": "여행 중 실수: 내 약을 깜빡했어!",
+    "version": "518b8be8c8bf38dc"
+  },
+  "2026-04-22": {
+    "topic": "Spring Decluttering: I’m Glad We Decided to Pare Things Down",
+    "topicKo": "봄맞이 정리정돈: 우리가 물건을 줄이기로 해서 다행이야",
+    "version": "267f17e345737bf7"
+  },
+  "2026-04-23": {
+    "topic": "Digital Detox: The First Week Was Brutal!",
+    "topicKo": "디지털 디톡스: 첫 주는 끔찍했어!",
+    "version": "3688eacc244ab303"
+  },
+  "2026-04-24": {
+    "topic": "Making a Career Change: I Wake Up Motivated Now",
+    "topicKo": "경력 전환하기: 이제 의욕에 차서 일어나",
+    "version": "be02a231d367da07"
+  },
+  "2026-04-25": {
+    "topic": "Learning Multiple Languages Can Save Your Brain",
+    "topicKo": "여러 언어를 배우면 뇌를 지킬 수 있다",
+    "version": "d89c638f58363807"
+  },
+  "2026-04-27": {
+    "topic": "Trying New Cuisines: I’m Pleasantly Surprised",
+    "topicKo": "새로운 요리 도전하기: 의외로 좋네",
+    "version": "bac595ef15747d25"
+  },
+  "2026-04-28": {
+    "topic": "Travel Mishaps: Next Time Will Be Much Smoother",
+    "topicKo": "여행 중 실수: 다음번에는 훨씬 더 수월할 거야",
+    "version": "d6f0c1f5aef46d69"
+  },
+  "2026-04-29": {
+    "topic": "Spring Decluttering: Less Stuff, Less Stress",
+    "topicKo": "봄맞이 정리정돈: 물건이 적을수록 스트레스도 적은 법이지",
+    "version": "ee4f23e5035a89fe"
+  },
+  "2026-04-30": {
+    "topic": "Digital Detox: I Can’t Believe How Different I Feel",
+    "topicKo": "디지털 디톡스: 기분이 이렇게 달라지다니 믿기지 않아",
+    "version": "8497bb0554fae674"
+  },
   "2026-05-01": {
     "topic": "Starting an AI Side Hustle: I’ll Be Getting in on the Ground Floor",
     "topicKo": "AI 부업 시작하기: 초기 단계에 합류할 거야",
