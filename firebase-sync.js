@@ -159,29 +159,47 @@ async function initializeSync() {
     ready: false,
     savedSentences: [],
     async loadLesson(date) {
-      if (!sync.user || !window.POWER_ENGLISH_CATALOG[date]) throw new Error('교재를 불러올 수 없어요.');
+      if (!window.POWER_ENGLISH_CATALOG[date]) throw new Error('교재를 불러올 수 없어요.');
+      const isGuest = !sync.user;
+      const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
+      const next = new Date(`${seoulDate}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
+      if (isGuest && date !== seoulDate && date !== next.toISOString().slice(0, 10)) throw new Error('과거 자료는 로그인이 필요해요.');
       const existing = window.POWER_ENGLISH_LESSONS[date];
       if (Array.isArray(existing?.items) && Array.isArray(existing?.practiceItems)) return existing;
       if (pendingLessons.has(date)) return pendingLessons.get(date);
-      const cached = readCachedLesson(sync.user.uid, date, window.POWER_ENGLISH_CATALOG[date].version);
+      const cached = isGuest ? null : readCachedLesson(sync.user.uid, date, window.POWER_ENGLISH_CATALOG[date].version);
       if (cached) {
         window.POWER_ENGLISH_LESSONS[date] = {...cached, ...window.POWER_ENGLISH_CATALOG[date]};
         return window.POWER_ENGLISH_LESSONS[date];
       }
       const generation = authGeneration;
-      const uid = sync.user.uid;
+      const uid = sync.user?.uid || null;
       const promise = (async () => {
-        const snapshot = await firestoreApi.getDoc(firestoreApi.doc(database, 'lessons', date));
+        const ref = firestoreApi.doc(database, 'lessons', date);
+        const snapshot = isGuest ? await firestoreApi.getDocFromServer(ref) : await firestoreApi.getDoc(ref);
         if (generation !== authGeneration) throw new Error('로그인 상태가 변경되었어요.');
         const lesson = snapshot.data();
         if (!snapshot.exists() || !Array.isArray(lesson.items) || !Array.isArray(lesson.practiceItems)) throw new Error('교재 자료가 없거나 올바르지 않아요.');
-        cacheLesson(uid, date, window.POWER_ENGLISH_CATALOG[date].version, lesson);
+        if (!isGuest) cacheLesson(uid, date, window.POWER_ENGLISH_CATALOG[date].version, lesson);
         window.POWER_ENGLISH_LESSONS[date] = {...lesson, ...window.POWER_ENGLISH_CATALOG[date]};
         return window.POWER_ENGLISH_LESSONS[date];
       })();
       pendingLessons.set(date, promise);
       try { return await promise; }
       finally { if (pendingLessons.get(date) === promise) pendingLessons.delete(date); }
+    },
+    async setSharedEpisode(date, id) {
+      if (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || !/^\d+$/.test(id)) throw new Error('올바른 방송 링크가 아닙니다.');
+      const ref = firestoreApi.doc(database, 'public', 'ebsEpisodes');
+      await firestoreApi.runTransaction(database, async transaction => {
+        const snapshot = await transaction.get(ref);
+        const existing = snapshot.data()?.episodes?.[date];
+        if (existing) {
+          if (existing !== id) throw new Error('이미 다른 방송 링크가 등록되어 있어요. 새로고침 후 확인해 주세요.');
+          return;
+        }
+        transaction.update(ref, new firestoreApi.FieldPath('episodes', date), id);
+      });
     },
     async setSaved(id, saved) {
       if (!sync.user) throw new Error('로그인이 필요해요.');
@@ -252,7 +270,8 @@ async function initializeSync() {
     sync.user = user;
     sync.ready = false;
     if (!user) {
-      showPanel('복습 횟수와 복습할 문장을 계정에 저장하려면 로그인하세요.', 'Google로 로그인', signIn);
+      setLessonStatus('ready');
+      showPanel('과거 복습과 학습 기록 저장을 사용하려면 로그인하세요.', 'Google로 로그인', signIn);
       return;
     }
     setLessonStatus('ready');

@@ -13,16 +13,14 @@
   const formatDate = key => { const [y, m, d] = key.split('-'); return `${Number(m)}월 ${Number(d)}일`; };
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function episodeAction(date) {
-    let manualId = '';
-    if (date === today) { try { manualId = localStorage.getItem(`pe:manualEpisode:${date}`) || ''; } catch (_) {} }
-    const id = window.POWER_ENGLISH_EBS_EPISODES?.[date] || manualId;
+    const id = window.POWER_ENGLISH_EBS_EPISODES?.[date];
     if (/^\d+$/.test(id || '')) return `<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>`;
     if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
   }
   function manualEpisodeControl(date) {
     if (date !== today || /^\d+$/.test(window.POWER_ENGLISH_EBS_EPISODES?.[date] || '')) return '';
-    return `<details class="episode-manual"><summary>🎧 EBS 방송 링크 가져오기</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>EBS에서 오늘 방송을 찾아 주소를 복사해 붙여 넣어 주세요. 이 기기에 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
+    return `<details class="episode-manual"><summary>🎧 EBS 방송 링크 가져오기</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>EBS에서 오늘 방송을 찾아 주소를 복사해 붙여 넣어 주세요. 모든 기기에서 사용할 수 있도록 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
   }
   function parseEpisodeUrl(value) {
     try {
@@ -32,14 +30,23 @@
       return /^\d+$/.test(id || '') ? id : null;
     } catch (_) { return null; }
   }
-  function saveManualEpisode(event) {
+  async function saveManualEpisode(event) {
     event.preventDefault();
     const id = parseEpisodeUrl(document.getElementById('manualEpisodeUrl').value);
     const error = document.getElementById('manualEpisodeError');
     if (!id) { error.textContent = 'Power English 방송 회차의 EBS 링크를 입력해 주세요.'; error.hidden = false; return; }
-    try { localStorage.setItem(`pe:manualEpisode:${today}`, id); }
-    catch (_) { error.textContent = '이 기기에 저장할 수 없어요. 브라우저 설정을 확인해 주세요.'; error.hidden = false; return; }
-    renderHome();
+    const button = event.currentTarget.querySelector('button[type="submit"]');
+    button.disabled = true; button.textContent = '저장 중';
+    try {
+      await window.PE_SYNC.setSharedEpisode(today, id);
+      // The shared snapshot is authoritative, even if another device added it first.
+      window.POWER_ENGLISH_EBS_EPISODES = {...window.POWER_ENGLISH_EBS_EPISODES, [today]: id};
+      if (!state && activeTab === 'review') renderHome();
+    } catch (e) {
+      if (!error.isConnected) return;
+      error.textContent = e?.code === 'permission-denied' ? '링크를 저장할 수 없어요. 오늘 날짜인지 확인하고 다시 시도해 주세요.' : e?.message || '방송 링크를 저장하지 못했어요. 다시 시도해 주세요.';
+      error.hidden = false; button.disabled = false; button.textContent = '링크 저장';
+    }
   }
   let activeTab = 'review';
   let historyScope = 'month';
@@ -86,7 +93,10 @@
       return;
     }
     clearInterval(readTicker); readTicker = null; readingStart = null; readingElapsed = 0; readingCompleted = false;
-    if (activeTab === 'history') { renderHistory(); return; }
+    if (activeTab === 'history') {
+      if (!window.PE_SYNC?.user) { home.innerHTML = '<div class="lesson-card"><h2>과거 복습</h2><p class="lesson-desc">과거 복습을 보려면 로그인해 주세요.</p></div>'; return; }
+      renderHistory(); return;
+    }
     const date = activeTab === 'review' ? today : tomorrow;
     const lesson = lessons[date];
     const isReview = activeTab === 'review';
@@ -103,7 +113,7 @@
       return;
     }
     home.innerHTML = `<div class="lesson-card">
-      <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
+      <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson && window.PE_SYNC?.user ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
       <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
       ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
       ${lesson ? `<p class="lesson-desc">${isReview ? '표현 퀴즈를 풀고 자세한 설명과 대화문을 읽은 뒤 문장을 만들어 보세요.' : '표현 5개를 익히고 퀴즈를 푼 뒤, 표현의 설명과 예문을 살펴보고 대화문을 읽어 보세요.'}</p>${isReview ? '<div class="review-actions"><button class="btn solo-action" data-action="reviewJourney">표현 복습하기</button><button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}${isReview ? '<div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div><button class="btn alt solo-action" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}${isReview ? '</div>' : `
@@ -211,6 +221,7 @@
   }
   function restartRandomAfterReview() {
     const completedDate = state?.date;
+    if (!window.PE_SYNC?.user) { switchTab('history'); return; }
     if (state?.origin === 'review') { historyScope = 'month'; historyPreviousMonth = null; }
     const dates = selectedHistoryDates();
     if (!dates.length) { switchTab('history'); return; }
@@ -649,14 +660,14 @@
     const phase = state.practicePhase;
     const isCompose = phase === 'compose';
     const model = item.sentence.replace('___', item.answer);
-    const isSaved = savedIds().includes(item.id);
+    const isSaved = !!window.PE_SYNC?.user && savedIds().includes(item.id);
     game.innerHTML = `<div class="game-card">${header(state.origin === 'saved' ? '저장한 문장 복습' : '문장 완성', state.index + 1, items.length)}
       ${isCompose ? countdownGauge('문장 만들기', 10, {sticky: true}) : ''}
       <p class="practice-source">${state.origin === 'saved' ? `${escape(formatDate(item.date))} · ` : ''}${escape(item.group || '표현 예문')}</p>
       <p class="sentence-translation-label">문장 해석</p><div class="sentence-meaning">${escape(item.contextKo)}</div>
       ${phase === 'answer' ? `<div class="practice-expression"><span>사용한 표현</span><strong>${escape(item.en)}</strong></div>` : ''}
       ${isCompose ? '<p class="practice-instruction">해석을 보고 영어 문장을 소리 내어 만들어 보세요. 영어 문장과 표현은 모범답안에서 확인할 수 있어요.</p><button class="btn alt practice-action" id="showModel">모범답안 보기</button>' : ''}
-      ${phase === 'answer' ? `<div class="practice-model"><span>모범답안</span><p>${escape(model)}</p></div><button class="btn alt practice-save ${isSaved ? 'is-saved' : ''}" id="saveSentence" aria-pressed="${isSaved}">${isSaved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장'}</button><p class="practice-instruction">내가 만든 문장과 비교해 보세요.</p><button class="btn practice-action" id="nextPractice">${state.index === items.length - 1 ? '연습 마치기' : '다음 문장'}</button>` : ''}
+      ${phase === 'answer' ? `<div class="practice-model"><span>모범답안</span><p>${escape(model)}</p></div>${window.PE_SYNC?.user ? `<button class="btn alt practice-save ${isSaved ? 'is-saved' : ''}" id="saveSentence" aria-pressed="${isSaved}">${isSaved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장'}</button>` : '<p class="hint">문장을 저장하려면 로그인해 주세요.</p>'}<p class="practice-instruction">내가 만든 문장과 비교해 보세요.</p><button class="btn practice-action" id="nextPractice">${state.index === items.length - 1 ? '연습 마치기' : '다음 문장'}</button>` : ''}
     </div>`;
     document.getElementById('backButton').addEventListener('click', showHome);
     document.getElementById('showModel')?.addEventListener('click', () => { state.practicePhase = 'answer'; renderGame(); });
@@ -678,11 +689,9 @@
       state.reviewRecorded = true;
       if (window.PE_SYNC?.user && window.PE_SYNC?.ready) {
         window.PE_SYNC.record(state.date).catch(() => {});
-      } else {
-        try { localStorage.setItem(`pe:reviewCount:${state.date}`, String(reviewCount(state.date) + 1)); } catch (_) {}
       }
     }
-    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview && window.PE_SYNC?.user ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview && window.PE_SYNC?.user ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
     document.getElementById('completionRandom')?.addEventListener('click', restartRandomAfterReview);
     document.getElementById('retry').addEventListener('click', () => state.origin === 'saved' ? startSavedReview() : start('practice', state.date));
     document.getElementById('homeButton').addEventListener('click', showHome);

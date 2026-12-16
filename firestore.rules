@@ -1,12 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function twoDigits(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function seoulDate(t) { return string(t.year()) + '-' + twoDigits(t.month()) + '-' + twoDigits(t.day()); }
+    function todaySeoul() { return request.time + duration.value(9, 'h'); }
     match /public/ebsEpisodes {
       allow read: if true;
-      allow write: if false;
+      // Any visitor may add only today’s missing date. Existing IDs and every
+      // other field must be preserved; the scheduled updater uses IAM.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['episodes'])
+        && request.resource.data.episodes.diff(resource.data.episodes).affectedKeys().size() == 1
+        && request.resource.data.episodes.diff(resource.data.episodes).addedKeys().size() == 1
+        && request.resource.data.episodes.diff(resource.data.episodes).addedKeys().toList()[0] == seoulDate(todaySeoul())
+        && request.resource.data.episodes[request.resource.data.episodes.diff(resource.data.episodes).addedKeys().toList()[0]] is string
+        && request.resource.data.episodes[request.resource.data.episodes.diff(resource.data.episodes).addedKeys().toList()[0]].matches('^[0-9]+$');
     }
     match /lessons/{date} {
-      allow read, write: if request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
+      allow get: if (request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1') || date == seoulDate(todaySeoul()) || date == seoulDate(todaySeoul() + duration.value(1, 'd'));
+      allow list, write: if request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
     }
     match /users/{userId}/data/reviews {
       allow read, write: if request.auth != null && request.auth.uid == userId;
