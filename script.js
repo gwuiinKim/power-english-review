@@ -60,10 +60,9 @@
   let activeTab = tabs.some(button => button.dataset.tab === savedTab) ? savedTab : 'review';
   let historyOwner = null;
   let restoreDetail = false;
-  let restoreRandom = [];
+  let restoreRandom = null;
   let historyFilter = 'all';
   let historyScope = 'month';
-  let historyWeek = null;
   let historyDate = null;
   let historyPreviousMonth = null;
   let state = null;
@@ -114,21 +113,18 @@
     historyScope = ['month', 'last', 'previous'].includes(saved?.scope) ? saved.scope : 'month';
     historyFilter = ['all', 'listened', 'new'].includes(saved?.filter) ? saved.filter : 'all';
     historyPreviousMonth = /^\d{4}-\d{2}$/.test(saved?.month || '') ? saved.month : null;
-    historyWeek = /^\d{4}-\d{2}-\d{2}$/.test(saved?.week || '') ? saved.week : null;
     historyDate = lessons[saved?.date] && saved.date < today ? saved.date : null;
     restoreDetail = Boolean(historyDate);
-    restoreRandom = Array.isArray(saved?.drawn)
-      ? [...new Set(saved.drawn)].filter(date => typeof date === 'string' && Object.hasOwn(lessons, date) && date < today).slice(0, 3)
-      : [];
+    const randomDate = saved?.randomDate ?? saved?.drawn?.[0];
+    restoreRandom = typeof randomDate === 'string' && Object.hasOwn(lessons, randomDate) && randomDate < today ? randomDate : null;
   }
-  function saveHistoryView(drawn = []) {
+  function saveHistoryView(randomDate = null) {
     if (!historyOwner || window.PE_SYNC?.user?.uid !== historyOwner) return;
     writeView(`${viewStorageKey}:${historyOwner}`, {
       scope: historyScope, filter: historyFilter, month: historyPreviousMonth,
-      week: historyWeek, date: historyDate, drawn
+      date: historyDate, randomDate
     });
   }
-  tabs.forEach(button => button.addEventListener('click', () => switchTab(button.dataset.tab)));
 
   function renderHome() {
     if (window.PE_LESSONS_STATUS !== "ready") {
@@ -140,11 +136,11 @@
     if (activeTab === 'history') {
       if (!window.PE_SYNC?.user) { home.innerHTML = '<div class="lesson-card"><h2>지난 수업</h2><p class="lesson-desc">지난 수업을 보려면 로그인해 주세요.</p></div>'; return; }
       restoreHistoryView(window.PE_SYNC.user.uid);
-      if (restoreRandom.length && window.PE_SYNC.ready) {
-        const drawn = restoreRandom;
-        restoreRandom = [];
+      if (restoreRandom && window.PE_SYNC.ready) {
+        const date = restoreRandom;
+        restoreRandom = null;
         restoreDetail = false;
-        showRandomSelection(drawn);
+        showRandomSelection(date);
       } else {
         renderHistory();
         if (restoreDetail) {
@@ -174,7 +170,7 @@
       <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
       ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
       ${lesson ? `<p class="lesson-desc">${isReview ? '표현 퀴즈를 풀고 자세한 설명과 대화문을 읽은 뒤 문장을 만들어 보세요.' : '표현 5개를 익히고 퀴즈를 푼 뒤, 표현의 설명과 예문을 살펴보고 대화문을 읽어 보세요.'}</p>${isReview ? '<div class="review-actions"><button class="btn solo-action" data-action="reviewJourney">표현 복습하기</button><button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}${isReview ? '<div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div><button class="btn alt solo-action" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}${isReview ? '</div>' : `
-      <div class="mode-grid single"><button class="mode-card primary" data-action="flash"><div class="mode-icon">◉</div><strong>표현 학습 시작</strong><span>표현 5개 → 퀴즈 → 표현 자세히 보기 → 대화문</span></button></div><div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>`}` : isReview && isSundayToday ? `<p class="lesson-desc">일요일에는 새 수업이 없어요. 월요일부터 토요일까지 배운 표현과 대화문을 다시 살펴보세요.</p><button class="btn weekly-cta" id="weeklyReviewButton">이번 주 복습하기</button>` : `<p class="lesson-desc">${isReview ? '오늘 날짜의 자료가 아직 추가되지 않았어요. 지난 자료는 지난 수업에서 볼 수 있어요.' : '내일 날짜의 자료가 시트에 등록되면 이 사이트의 data.js에도 추가해 주세요.'}</p><div class="empty">${isReview ? '오늘은 복습할 자료가 없습니다.' : '내일 예습 자료가 없습니다.'}</div>`}
+      <div class="mode-grid single"><button class="mode-card primary" data-action="flash"><div class="mode-icon">◉</div><strong>표현 학습 시작</strong><span>표현 5개 → 퀴즈 → 표현 자세히 보기 → 대화문</span></button></div><div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>`}` : isReview && isSundayToday ? `<p class="lesson-desc">일요일에는 새 수업이 없어요. 월요일부터 토요일까지 배운 표현과 대화문을 다시 살펴보세요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>` : `<p class="lesson-desc">${isReview ? '오늘 날짜의 자료가 아직 추가되지 않았어요. 지난 자료는 지난 수업에서 볼 수 있어요.' : '내일 날짜의 자료가 시트에 등록되면 이 사이트의 data.js에도 추가해 주세요.'}</p><div class="empty">${isReview ? '오늘은 복습할 자료가 없습니다.' : '내일 예습 자료가 없습니다.'}</div>`}
       ${lesson && isReview ? `<div class="lesson-list">${lesson.items.map(item => `<span class="chip">${escape(item.en)}</span>`).join('')}</div>` : ''}
     </div>`;
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
@@ -184,9 +180,8 @@
       if (window.PE_SYNC?.user) restoreHistoryView(window.PE_SYNC.user.uid);
       historyFilter = 'all';
       historyScope = 'month';
-      historyWeek = weekStart(today);
       historyDate = null;
-      restoreRandom = [];
+      restoreRandom = null;
       restoreDetail = false;
       switchTab('history');
     });
@@ -226,18 +221,6 @@
     const day = new Date(`${date}T00:00:00Z`);
     day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
     return day.toISOString().slice(0, 10);
-  }
-  function weekNumber(monday, month) {
-    const firstDay = new Date(`${month}-01T00:00:00Z`);
-    if (firstDay.getUTCDay() === 0) firstDay.setUTCDate(2);
-    const first = weekStart(firstDay.toISOString().slice(0, 10));
-    return Math.round((new Date(`${monday}T00:00:00Z`) - new Date(`${first}T00:00:00Z`)) / 604800000) + 1;
-  }
-  function weekLabel(monday, month, dates) {
-    const first = dates[0];
-    const last = dates[dates.length - 1];
-    const range = first === last ? formatDate(first) : `${formatDate(first)}–${formatDate(last)}`;
-    return `${Number(month.slice(5,7))}월 ${weekNumber(monday, month)}주 · ${range}`;
   }
   function reviewCount(date) {
     return Number(window.PE_SYNC?.reviewCounts?.[date]) || 0;
@@ -404,14 +387,14 @@
     const lastMonth = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
     lastMonth.setUTCMonth(lastMonth.getUTCMonth() - 1);
     const month = historyScope === 'previous' ? historyPreviousMonth : historyScope === 'last' ? lastMonth.toISOString().slice(0, 7) : today.slice(0, 7);
-    return allDates.filter(date => date.startsWith(month || '----') && (!historyWeek || weekStart(date) === historyWeek));
+    return allDates.filter(date => date.startsWith(month || '----'));
   }
   function restartRandomAfterReview() {
     const completedDate = state?.date;
     if (!window.PE_SYNC?.user) { switchTab('history'); return; }
     restoreHistoryView(window.PE_SYNC.user.uid);
-    restoreRandom = [];
-    if (state?.origin === 'review') { historyFilter = 'all'; historyScope = 'month'; historyWeek = null; }
+    restoreRandom = null;
+    if (state?.origin === 'review') { historyFilter = 'all'; historyScope = 'month'; }
     const dates = selectedHistoryDates();
     if (!dates.length) { switchTab('history'); return; }
     activeTab = 'history';
@@ -426,17 +409,13 @@
     const allDates = Object.keys(lessons).filter(date => date < today).sort();
     const previousMonths = [...new Set(allDates.map(date => date.slice(0, 7)).filter(month => month < previousMonth))].sort().reverse();
     if (!previousMonths.includes(historyPreviousMonth)) historyPreviousMonth = previousMonths[0] || previousMonth;
-    const selectedMonth = historyScope === 'previous' ? historyPreviousMonth : historyScope === 'last' ? previousMonth : today.slice(0, 7);
-    const scopeDates = allDates.filter(date => date.startsWith(selectedMonth));
-    const weeks = [...new Set(scopeDates.map(weekStart))];
-    if (!weeks.includes(historyWeek)) historyWeek = null;
     const dates = selectedHistoryDates();
     const filtered = historyFilter !== 'all';
     const recordsReady = window.PE_SYNC.ready;
     const listened = allDates.filter(date => matchesHistoryFilter(date, 'listened')).length;
     const filters = {all: '전체', listened: `듣고 복습 전${recordsReady ? ` ${listened}개` : ''}`, new: '처음 공부'};
     if (historyDate && !allDates.includes(historyDate)) historyDate = null;
-    if (!restoreRandom.length) saveHistoryView();
+    if (!restoreRandom) saveHistoryView();
     const lesson = lessons[historyDate];
     const scopeNames = {month:'이번 달',last:'저번 달',previous:'이전 달'};
     home.innerHTML = `<div class="lesson-card history-card">
@@ -445,10 +424,8 @@
       <button class="btn alt solo-action" id="savedSentencesButton">저장한 문장 보기 · ${new Set(savedIds()).size}개</button>
       <div class="history-scopes history-filters" role="group" aria-label="학습 상태">${Object.entries(filters).map(([key, name]) => `<button class="history-scope ${historyFilter === key ? 'active' : ''}" data-filter="${key}" aria-pressed="${historyFilter === key}" ${key !== 'all' && !recordsReady ? 'disabled' : ''}>${name}</button>`).join('')}</div>
       ${filtered ? '' : `<div class="history-scopes" role="group" aria-label="수업 기간">${Object.entries(scopeNames).map(([key,name]) => `<button class="history-scope ${historyScope === key ? 'active' : ''}" data-scope="${key}" aria-pressed="${historyScope === key}">${name}</button>`).join('')}</div>`}
-      <button class="btn history-random" id="randomReview" ${dates.length && recordsReady ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">현재 목록에서 복습 횟수가 적은 수업을 최대 3개 골라요.</p>
+      <button class="btn history-random" id="randomReview" ${dates.length && recordsReady ? '' : 'disabled'}>랜덤 학습</button><p class="history-random-note">현재 목록에서 복습 횟수가 적은 수업을 하나 골라요.</p>
       ${!filtered && historyScope === 'previous' && previousMonths.length ? `<div class="history-step"><h3>이전 달 선택</h3><div class="history-options history-months">${previousMonths.map(month => `<button class="history-choice ${historyPreviousMonth === month ? 'active' : ''}" data-month="${month}" aria-pressed="${historyPreviousMonth === month}">${month.slice(0, 4)}년 ${Number(month.slice(5))}월</button>`).join('')}</div></div>` : ''}
-      ${!filtered && weeks.length ? `<div class="history-step"><h3>주차 선택</h3><div class="history-options"><button class="history-choice ${historyWeek === null ? 'active' : ''}" data-week="" aria-pressed="${historyWeek === null}">전체</button>${weeks.map(week => `<button class="history-choice ${historyWeek === week ? 'active' : ''}" data-week="${week}" aria-pressed="${historyWeek === week}">${weekLabel(week, selectedMonth, scopeDates.filter(date => weekStart(date) === week))}</button>`).join('')}</div></div>
-      ` : ''}
       ${dates.length ? `<div class="history-step"><h3>날짜 선택</h3><div class="history-options">${historyDateButtons(dates, historyDate)}</div></div>` : `<div class="empty">${historyFilter === 'listened' ? '듣고 나서 복습할 수업이 없어요.' : historyFilter === 'new' ? '처음 공부할 수업이 없어요.' : '이 기간에 수업 자료가 없어요.'}</div>`}
       ${lesson ? `<div class="history-detail"><p class="kicker">${escape(formatDate(historyDate))}<span class="review-count-label">${progressLabel(historyDate)}</span></p><h2>${escape(lesson.topic)}</h2><h3>${escape(lesson.topicKo)}</h3>${episodeAction(historyDate)}
         <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
@@ -465,13 +442,12 @@
       historyDate = null;
       renderHome();
     }));
-    home.querySelectorAll('[data-scope]').forEach(button => button.addEventListener('click', () => { historyScope = button.dataset.scope; historyWeek = null; historyDate = null; renderHome(); }));
-    home.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => { historyPreviousMonth = button.dataset.month; historyWeek = null; historyDate = null; renderHome(); }));
+    home.querySelectorAll('[data-scope]').forEach(button => button.addEventListener('click', () => { historyScope = button.dataset.scope; historyDate = null; renderHome(); }));
+    home.querySelectorAll('[data-month]').forEach(button => button.addEventListener('click', () => { historyPreviousMonth = button.dataset.month; historyDate = null; renderHome(); }));
     document.getElementById('randomReview')?.addEventListener('click', () => {
       drawRandomLesson(dates);
     });
     document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
-    home.querySelectorAll('[data-week]').forEach(button => button.addEventListener('click', () => { historyWeek = button.dataset.week || null; historyDate = null; renderHome(); }));
     home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; renderHome(); document.querySelector('.history-detail')?.scrollIntoView({block:'start',behavior:'smooth'}); }));
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, historyDate)));
   }
@@ -513,38 +489,35 @@
     renderGame();
     window.scrollTo(0, 0);
   }
-  function drawRandomLesson(scopeDates, previous = []) {
-    const excluded = new Set(Array.isArray(previous) ? previous : [previous]);
-    const drawn = scopeDates.map(date => ({date, tie: Math.random()}))
-      .sort((a, b) => Number(excluded.has(a.date)) - Number(excluded.has(b.date))
-        || reviewCount(a.date) - reviewCount(b.date) || a.tie - b.tie)
-      .slice(0, 3).map(entry => entry.date);
-    if (!drawn.length) return;
-    showRandomSelection(drawn, scopeDates);
+  function drawRandomLesson(scopeDates, previousDate) {
+    const alternatives = scopeDates.filter(date => date !== previousDate);
+    const pool = alternatives.length ? alternatives : scopeDates;
+    if (!pool.length) return;
+    const fewestReviews = Math.min(...pool.map(reviewCount));
+    const candidates = pool.filter(date => reviewCount(date) === fewestReviews);
+    showRandomSelection(candidates[Math.floor(Math.random() * candidates.length)], scopeDates);
   }
-  function showRandomSelection(drawn, scopeDates = selectedHistoryDates()) {
-    saveHistoryView(drawn);
+  function showRandomSelection(date, scopeDates = selectedHistoryDates()) {
+    const lesson = lessons[date];
+    saveHistoryView(date);
     clearTimers();
-    state = {mode: 'randomSelection', origin: 'history', date: drawn[0], drawn};
+    state = {mode: 'randomSelection', origin: 'history', date};
     document.body.classList.add('is-playing');
     home.classList.add('hidden');
     game.classList.remove('hidden');
     game.innerHTML = `<div class="game-card random-selection">
-      <h2>랜덤 학습 · ${drawn.length}개</h2>
-      <div class="random-lessons">${drawn.map(date => `<article class="random-lesson">
+      <h2>랜덤 학습</h2>
+      <div class="random-lessons"><article class="random-lesson">
         <p class="kicker">${escape(formatDate(date))}</p>
-        <h3>${escape(lessons[date].topic)}</h3><p>${escape(lessons[date].topicKo)}</p>
+        <h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>
         <p class="hint" data-listen-progress="${date}">${progressLabel(date)}</p>${episodeAction(date)}
         <button class="btn solo-action" type="button" data-random-start="${date}">${lessonStartLabel(date)}</button>
-      </article>`).join('')}</div>
-      ${scopeDates.length > drawn.length ? '<button class="btn alt solo-action" id="randomRedraw">다시 뽑기</button>' : ''}
+      </article></div>
+      ${scopeDates.some(candidate => candidate !== date) ? '<button class="btn alt solo-action" id="randomRedraw">다시 뽑기</button>' : ''}
       <button class="btn alt solo-action" id="randomBack">다른 날짜 선택하기</button>
     </div>`;
-    game.querySelectorAll('[data-random-start]').forEach(button => button.addEventListener('click', () => {
-      historyDate = button.dataset.randomStart;
-      start('reviewJourney', historyDate);
-    }));
-    document.getElementById('randomRedraw')?.addEventListener('click', () => drawRandomLesson(selectedHistoryDates(), drawn));
+    game.querySelector('[data-random-start]').addEventListener('click', () => start('reviewJourney', date));
+    document.getElementById('randomRedraw')?.addEventListener('click', () => drawRandomLesson(selectedHistoryDates(), date));
     document.getElementById('randomBack').addEventListener('click', showHome);
     window.scrollTo(0, 0);
   }
