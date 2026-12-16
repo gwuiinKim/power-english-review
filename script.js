@@ -17,14 +17,18 @@
   });
   const formatDate = key => { const [y, m, d] = key.split('-'); return `${Number(m)}월 ${Number(d)}일`; };
   const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function episodeAction(date) {
+  function episodeId(date) {
     const id = window.POWER_ENGLISH_EBS_EPISODES?.[date];
-    if (/^\d+$/.test(id || '')) return `<a class="episode-action" data-listen-date="${date}" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>${listenControl(date)}`;
+    return /^\d+$/.test(id || '') ? id : null;
+  }
+  function episodeAction(date) {
+    const id = episodeId(date);
+    if (id) return `<a class="episode-action" data-listen-date="${date}" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>${listenControl(date)}`;
     if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
   }
   function manualEpisodeControl(date) {
-    if (date !== today || /^\d+$/.test(window.POWER_ENGLISH_EBS_EPISODES?.[date] || '')) return '';
+    if (date !== today || episodeId(date)) return '';
     return `<details class="episode-manual"><summary>🎧 EBS 방송 링크 가져오기</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>EBS에서 오늘 방송을 찾아 주소를 복사해 붙여 넣어 주세요. 모든 기기에서 사용할 수 있도록 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
   }
   function parseEpisodeUrl(value) {
@@ -186,26 +190,9 @@
       });
       return;
     }
-    home.innerHTML = `<section class="lesson-card daily-lesson">
-      <p class="kicker">${escape(formatDate(date))} · ${isReview ? '오늘 복습' : '내일 예습'}${isReview && lesson && window.PE_SYNC?.user
-        ? `<span class="review-count-label">복습 ${reviewCount(date)}회</span>` : ''}</p>
-      <h2 ${lesson ? 'lang="en"' : ''}>${lesson ? escape(lesson.topic) : '아직 준비된 자료가 없어요'}</h2>
-      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>
-        <div class="daily-broadcast">${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}</div>
-        <div class="review-actions daily-actions">
-          <button class="btn solo-action" data-action="${isReview ? 'reviewJourney' : 'flash'}">${isReview ? '표현 복습 시작' : '표현 학습 시작'}</button>
-          ${isReview ? '<button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}
-          <div class="lesson-quick-actions">
-            <button class="btn alt" data-action="details">표현 자세히 보기</button>
-            <button class="btn alt" data-action="dialogOnly">대화문 보기</button>
-          </div>
-          ${isReview ? '<button class="text-button daily-copy" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
-        </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
-          : `<p class="lesson-desc">${isReview ? '오늘 복습 자료가 아직 올라오지 않았어요.' : '내일 예습 자료가 아직 올라오지 않았어요.'}</p>`}
-    </section>`;
-    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    home.innerHTML = lessonCard(date, lesson, activeTab);
+    bindLessonActions(date, lesson);
     document.getElementById('manualEpisodeForm')?.addEventListener('submit', saveManualEpisode);
-    document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
     document.getElementById('weeklyReviewButton')?.addEventListener('click', () => {
       if (window.PE_SYNC?.user) restoreHistoryView(window.PE_SYNC.user.uid);
       historyMonth = recentHistoryMonths[0];
@@ -220,6 +207,37 @@
     document.getElementById('readingFinish')?.addEventListener('click', finishReading);
     document.getElementById('readingNext')?.addEventListener('click', advanceReading);
     document.getElementById('translationToggle')?.addEventListener('click', toggleTranslation);
+  }
+
+  function lessonCard(date, lesson, mode) {
+    const isHistory = mode === 'history';
+    const isReview = mode !== 'preview';
+    const modeLabel = isHistory ? '지난 수업' : isReview ? '오늘 복습' : '내일 예습';
+    const showCounts = lesson && isReview && window.PE_SYNC?.user;
+    const dateLine = `<p class="kicker">${escape(formatDate(date))} · ${modeLabel}${showCounts
+      ? `<span class="review-count-label">복습 ${reviewCount(date)}회</span>` : ''}</p>`;
+    return `<section class="lesson-card daily-lesson${isHistory ? ' history-lesson-page' : ''}">
+      ${isHistory ? `<div class="game-top">${dateLine}<button class="text-button random-back" type="button" id="historyLessonBack"><span aria-hidden="true">←</span> 목록으로</button></div>` : dateLine}
+      <h2 ${lesson ? 'lang="en"' : ''} ${isHistory ? 'tabindex="-1"' : ''}>${lesson ? escape(lesson.topic) : '아직 준비된 자료가 없어요'}</h2>
+      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>
+        <div class="daily-broadcast">${episodeAction(date)}${isHistory && !episodeId(date)
+          ? `<span class="review-count-label" data-listen-count="${date}">청취 ${listenCount(date)}회</span>` : ''}${mode === 'review' ? manualEpisodeControl(date) : ''}</div>
+        <div class="review-actions daily-actions">
+          <button class="btn solo-action" data-action="${isReview ? 'reviewJourney' : 'flash'}">${isReview ? '표현 복습 시작' : '표현 학습 시작'}</button>
+          ${isReview ? `<button class="btn alt solo-action review-skim" data-action="skim">${isHistory ? '이날의' : '오늘의'} 표현 빠르게 훑어보기 · 각 5초</button>` : ''}
+          <div class="lesson-quick-actions">
+            <button class="btn alt" data-action="details">표현 자세히 보기</button>
+            <button class="btn alt" data-action="dialogOnly">대화문 보기</button>
+          </div>
+          ${mode === 'review' ? '<button class="text-button daily-copy" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+        </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
+          : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
+    </section>`;
+  }
+
+  function bindLessonActions(date, lesson) {
+    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
   }
 
   async function copyExpressions(lesson) {
@@ -516,24 +534,9 @@
     const lesson = lessons[date];
     document.body.classList.add('is-playing');
     saveHistoryView();
-    home.innerHTML = `<section class="lesson-card history-lesson-page">
-      <div class="game-top">
-        <p class="kicker">${escape(formatDate(date))} · 지난 수업</p>
-        <button class="text-button random-back" type="button" id="historyLessonBack"><span aria-hidden="true">←</span> 목록으로</button>
-      </div>
-      <h2 lang="en" tabindex="-1">${escape(lesson.topic)}</h2>
-      <h3>${escape(lesson.topicKo)}</h3>
-      <p class="history-lesson-page-counts" data-listen-progress="${date}">${progressLabel(date)}</p>
-      ${episodeAction(date)}
-      <p class="lesson-desc">표현 퀴즈 → 표현 자세히 보기 → 대화문 읽기 → 문장 완성</p>
-      <div class="review-actions">
-        <button class="btn solo-action" data-action="reviewJourney">${lessonStartLabel(date)}</button>
-        <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
-        <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
-      </div>
-    </section>`;
+    home.innerHTML = lessonCard(date, lesson, 'history');
     document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
-    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    bindLessonActions(date, lesson);
   }
   function showSavedSentences() {
     clearTimers();

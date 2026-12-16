@@ -262,11 +262,9 @@
 
 .random-back { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
 
-.history-lesson-page { max-width: 800px; margin-inline: auto; }
 .history-lesson-page .game-top { margin-bottom: 14px; }
 .history-lesson-page .kicker { margin: 0; }
 .history-lesson-page h2 { overflow-wrap: anywhere; }
-.history-lesson-page-counts { margin: 10px 0 2px; color: #315d47; font-size: 14px; font-weight: 700; }
 
 .site-header { height: 72px; gap: 9px; }
 .site-header .brand { margin: 0; font-size: 14px; letter-spacing: .02em; }
@@ -309,7 +307,8 @@
 }
 .account-panel-body > span { display: block; margin-bottom: 8px; }
 .account-panel-body > button { width: 100%; min-height: 44px; }
-.daily-lesson .review-count-label { display: inline; margin: 0 0 0 10px; }
+.daily-lesson .review-count-label { display: inline; width: auto; margin: 0; }
+.daily-lesson .kicker .review-count-label { margin-inline-start: 10px; }
 .daily-broadcast { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
 .daily-broadcast .episode-action { margin: 0; }
 .daily-broadcast .listen-control { margin: 0; }
