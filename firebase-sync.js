@@ -20,10 +20,12 @@ function localCounts() {
   return counts;
 }
 function showPanel(message, buttonLabel, onClick) {
-  const connected = buttonLabel === '연결 해제';
   const panelBody = panel.querySelector('.account-panel-body');
   panel.hidden = false;
-  panel.querySelector('summary').textContent = connected ? '계정' : '로그인';
+  const summary = panel.querySelector('summary');
+  const label = buttonLabel === '로그아웃' ? '로그아웃' : '로그인';
+  if (summary.textContent !== label) panel.open = false;
+  summary.textContent = label;
   panelBody.replaceChildren();
   const description = document.createElement('span');
   description.textContent = message;
@@ -266,7 +268,7 @@ async function initializeSync() {
     }
 
     const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
-    showPanel('학습 기록을 불러오는 중이에요.', '연결 해제', () => authApi.signOut(auth));
+    showPanel('학습 기록을 불러오는 중이에요.', '로그아웃', () => authApi.signOut(auth));
     stopListening = firestoreApi.onSnapshot(progressRef, {includeMetadataChanges: true}, snapshot => {
       if (generation !== authGeneration || (!snapshot.exists() && snapshot.metadata.fromCache)) return;
       const data = snapshot.data() || {};
@@ -276,11 +278,11 @@ async function initializeSync() {
         ? [...new Set(data.savedSentences.filter(id => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}:(?:base:[1-5]|sheet:[1-3])$/.test(id)))]
         : [];
       sync.ready = true;
-      showPanel(snapshot.metadata.fromCache ? '저장된 학습 기록을 보고 있어요.' : '학습 기록 동기화됨', '연결 해제', () => authApi.signOut(auth));
+      showPanel(snapshot.metadata.fromCache ? '저장된 학습 기록을 보고 있어요.' : '학습 기록 동기화됨', '로그아웃', () => authApi.signOut(auth));
       window.dispatchEvent(new Event('pe-sync-updated'));
     }, () => {
       if (generation !== authGeneration) return;
-      showPanel('학습 기록을 불러오지 못했어요. 새로고침해 주세요.', '연결 해제', () => authApi.signOut(auth));
+      showPanel('학습 기록을 불러오지 못했어요. 새로고침해 주세요.', '로그아웃', () => authApi.signOut(auth));
     });
     setLessonStatus('ready');
     await importLocalCounts(user).catch(() => {
