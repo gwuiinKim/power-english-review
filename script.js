@@ -110,7 +110,7 @@
     tabs.forEach(button => {
       const selected = button.dataset.tab === activeTab;
       button.classList.toggle('active', selected);
-      button.setAttribute('aria-selected', String(selected));
+      button.setAttribute('aria-pressed', String(selected));
     });
   }
   function switchTab(tab) {
@@ -186,14 +186,23 @@
       });
       return;
     }
-    home.innerHTML = `<div class="lesson-card">
-      <div class="lesson-head"><div><p class="kicker">${isReview ? 'TODAY’S REVIEW' : 'TOMORROW’S PREVIEW'} · ${escape(formatDate(date))}${isReview && lesson && window.PE_SYNC?.user ? `<span class="review-count-label">복습 횟수: ${reviewCount(date)}회</span>` : ''}</p>
-      <h2>${lesson ? escape(lesson.topic) : isReview && isSundayToday ? '이번 주 내용을 복습해 보아요' : '아직 준비된 자료가 없어요'}</h2>
-      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}` : ''}</div><span class="badge">${lesson ? '5 EXPRESSIONS' : isReview && isSundayToday ? 'WEEKLY REVIEW' : 'NO LESSON'}</span></div>
-      ${lesson ? `<p class="lesson-desc">${isReview ? '표현 퀴즈를 풀고 자세한 설명과 대화문을 읽은 뒤 문장을 만들어 보세요.' : '표현 5개를 익히고 퀴즈를 푼 뒤, 표현의 설명과 예문을 살펴보고 대화문을 읽어 보세요.'}</p>${isReview ? '<div class="review-actions"><button class="btn solo-action" data-action="reviewJourney">표현 복습하기</button><button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}${isReview ? '<div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div><button class="btn alt solo-action" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}${isReview ? '</div>' : `
-      <div class="mode-grid single"><button class="mode-card primary" data-action="flash"><div class="mode-icon">◉</div><strong>표현 학습 시작</strong><span>표현 5개 → 퀴즈 → 표현 자세히 보기 → 대화문</span></button></div><div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>`}` : isReview && isSundayToday ? `<p class="lesson-desc">일요일에는 새 수업이 없어요. 월요일부터 토요일까지 배운 표현과 대화문을 다시 살펴보세요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>` : `<p class="lesson-desc">${isReview ? '오늘 날짜의 자료가 아직 추가되지 않았어요. 지난 자료는 지난 수업에서 볼 수 있어요.' : '내일 날짜의 자료가 시트에 등록되면 이 사이트의 data.js에도 추가해 주세요.'}</p><div class="empty">${isReview ? '오늘은 복습할 자료가 없습니다.' : '내일 예습 자료가 없습니다.'}</div>`}
-      ${lesson && isReview ? `<div class="lesson-list">${lesson.items.map(item => `<span class="chip">${escape(item.en)}</span>`).join('')}</div>` : ''}
-    </div>`;
+    home.innerHTML = `<section class="lesson-card daily-lesson">
+      <p class="kicker">${escape(formatDate(date))} · ${isReview ? '오늘 복습' : '내일 예습'}${isReview && lesson && window.PE_SYNC?.user
+        ? `<span class="review-count-label">복습 ${reviewCount(date)}회</span>` : ''}</p>
+      <h2 ${lesson ? 'lang="en"' : ''}>${lesson ? escape(lesson.topic) : '아직 준비된 자료가 없어요'}</h2>
+      ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>
+        <div class="daily-broadcast">${episodeAction(date)}${isReview ? manualEpisodeControl(date) : ''}</div>
+        <div class="review-actions daily-actions">
+          <button class="btn solo-action" data-action="${isReview ? 'reviewJourney' : 'flash'}">${isReview ? '표현 복습 시작' : '표현 학습 시작'}</button>
+          ${isReview ? '<button class="btn alt solo-action review-skim" data-action="skim">오늘의 표현 빠르게 훑어보기 · 각 5초</button>' : ''}
+          <div class="lesson-quick-actions">
+            <button class="btn alt" data-action="details">표현 자세히 보기</button>
+            <button class="btn alt" data-action="dialogOnly">대화문 보기</button>
+          </div>
+          ${isReview ? '<button class="text-button daily-copy" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+        </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
+          : `<p class="lesson-desc">${isReview ? '오늘 복습 자료가 아직 올라오지 않았어요.' : '내일 예습 자료가 아직 올라오지 않았어요.'}</p>`}
+    </section>`;
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
     document.getElementById('manualEpisodeForm')?.addEventListener('submit', saveManualEpisode);
     document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
@@ -209,6 +218,7 @@
     if (readingButton) readingButton.addEventListener('click', toggleReading);
     document.getElementById('readingReset')?.addEventListener('click', resetReading);
     document.getElementById('readingFinish')?.addEventListener('click', finishReading);
+    document.getElementById('readingNext')?.addEventListener('click', advanceReading);
     document.getElementById('translationToggle')?.addEventListener('click', toggleTranslation);
   }
 
@@ -373,15 +383,8 @@
   }
   window.addEventListener('pageshow', resumePage);
   document.addEventListener('visibilitychange', resumePage);
-  const savedStorageKey = 'pe:savedSentences';
   function savedIds() {
-    try {
-      const ids = JSON.parse(localStorage.getItem(savedStorageKey) || '[]');
-      return Array.isArray(ids) ? ids.filter(id => /^\d{4}-\d{2}-\d{2}:(?:base|sheet):[1-5]$/.test(id)) : [];
-    } catch (_) { return []; }
-  }
-  function setLocalSaved(ids) {
-    try { localStorage.setItem(savedStorageKey, JSON.stringify([...new Set(ids)])); } catch (_) {}
+    return window.PE_SYNC?.user ? window.PE_SYNC.savedSentences || [] : [];
   }
   function savedEntries() {
     return savedIds().map(id => {
@@ -391,17 +394,14 @@
     }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   }
   async function toggleSaved(id) {
-    const before = savedIds();
-    const shouldSave = !before.includes(id);
-    setLocalSaved(shouldSave ? [...before, id] : before.filter(value => value !== id));
+    const shouldSave = !savedIds().includes(id);
     try {
-      if (window.PE_SYNC?.user) await window.PE_SYNC.setSaved(id, shouldSave);
+      await window.PE_SYNC.setSaved(id, shouldSave);
+      return shouldSave;
     } catch (_) {
-      setLocalSaved(before);
       alert('문장을 저장하지 못했어요. 네트워크를 확인해 주세요.');
+      return savedIds().includes(id);
     }
-    window.dispatchEvent(new Event('pe-sync-updated'));
-    return savedIds().includes(id);
   }
   function historyLessonRows(dates) {
     return dates.map(date => {
@@ -464,7 +464,7 @@
             <h3>들은 수업 복습</h3><span class="history-range">전체 기간${recordsReady ? ` · ${listened.length}개` : ''}</span>
             <p>${recordsReady && !listened.length ? '듣고 나서 복습할 수업이 없어요.' : '방송을 듣고 아직 복습하지 않은 수업을 골라요.'}</p>
           </div>
-          <button class="btn" type="button" id="listenedReview" ${recordsReady && listened.length ? '' : 'disabled'}>복습 시작 <span aria-hidden="true">→</span></button>
+          <button class="btn" type="button" id="listenedReview" ${recordsReady && listened.length ? '' : 'disabled'}>들은 수업 뽑기 <span aria-hidden="true">→</span></button>
         </div>
       </section>
       <section class="lesson-card history-dates">
@@ -535,35 +535,76 @@
     document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
   }
-  async function showSavedSentences() {
+  function showSavedSentences() {
     clearTimers();
-    const loading = {mode: 'loadingSaved', origin: 'saved', date: today};
-    state = loading;
+    state = {mode: 'savedList', origin: 'saved', openDate: null, loading: null, failed: null};
     document.body.classList.add('is-playing');
-    home.classList.add('hidden'); game.classList.remove('hidden');
-    game.innerHTML = '<div class="game-card"><p class="hint">저장한 문장을 불러오는 중이에요.</p><button class="btn alt solo-action" id="savedBackButton">지난 수업으로</button></div>';
+    home.classList.add('hidden');
+    game.classList.remove('hidden');
+    renderSavedSentences();
+    window.scrollTo(0, 0);
+  }
+  function renderSavedSentences() {
+    const list = state;
+    const ids = savedIds();
+    const groups = new Map();
+    for (const id of ids) {
+      const date = id.slice(0, 10);
+      groups.set(date, (groups.get(date) || 0) + 1);
+    }
+    const dates = [...groups.keys()].sort((a, b) => b.localeCompare(a));
+    const entries = savedEntries();
+    const openEntries = entries.filter(entry => entry.date === list.openDate);
+    game.innerHTML = `<section class="game-card saved-list">
+      <div class="game-top"><h2>저장한 문장 · ${ids.length}개</h2><button class="text-button random-back" id="savedBackButton">지난 수업으로</button></div>
+      ${dates.length ? `<button class="btn solo-action" id="reviewSavedButton" ${list.loading ? 'disabled' : ''}>저장한 문장 전체 연습하기</button>` : '<div class="empty">아직 저장한 문장이 없어요.</div>'}
+      ${list.loading === 'all' ? '<p role="status">전체 연습을 준비하고 있어요.</p>' : ''}
+      ${list.failed === 'all' ? '<p role="alert">일부 수업을 불러오지 못했어요. 다시 시도하거나 날짜별로 확인해 주세요.</p>' : ''}
+      <div class="saved-items">${dates.map(date => `<section class="saved-item">
+        <button class="saved-date-toggle" type="button" data-saved-date="${date}" aria-expanded="${list.openDate === date}">
+          <span><strong>${escape(formatDate(date))}</strong><span lang="en">${escape(lessons[date]?.topic || '')}</span></span><span>${groups.get(date)}개</span>
+        </button>
+        ${list.openDate === date ? `<div class="saved-date-content">
+          ${list.loading === date ? '<p role="status">문장을 불러오는 중이에요.</p>' : ''}
+          ${list.failed === date ? '<p role="alert">이날 문장을 불러오지 못했어요.</p><button class="btn alt" id="retrySavedDate">다시 시도</button>' : ''}
+          ${openEntries.map(entry => `<div class="saved-entry"><p class="saved-ko">${escape(entry.contextKo)}</p><p class="saved-en" lang="en">${escape(entry.sentence.replace('___', entry.answer))}</p><button class="text-button" data-unsave="${escape(entry.id)}">저장 해제</button></div>`).join('')}
+        </div>` : ''}
+      </section>`).join('')}</div>
+    </section>`;
     document.getElementById('savedBackButton').addEventListener('click', showHome);
-    const dates = [...new Set(savedIds().map(id => id.slice(0, 10)))];
-    try {
-      await Promise.all(dates.map(date => window.PE_SYNC.loadLesson(date)));
-      if (state !== loading) return;
-    } catch (_) {
-      if (state !== loading) return;
-      game.innerHTML = '<div class="game-card"><p class="hint">저장한 문장을 불러오지 못했어요. 네트워크를 확인해 주세요.</p><button class="btn solo-action" id="retrySaved">다시 시도</button><button class="btn alt solo-action" id="savedBackButton">지난 수업으로</button></div>';
-      document.getElementById('retrySaved').addEventListener('click', showSavedSentences);
-      document.getElementById('savedBackButton').addEventListener('click', showHome);
+    document.getElementById('reviewSavedButton')?.addEventListener('click', () => loadSavedDates(list, dates, 'all'));
+    document.getElementById('retrySavedDate')?.addEventListener('click', () => loadSavedDates(list, [list.openDate], list.openDate));
+    game.querySelectorAll('[data-saved-date]').forEach(button => button.addEventListener('click', () => {
+      if (list.loading === 'all') return;
+      const date = button.dataset.savedDate;
+      list.openDate = list.openDate === date ? null : date;
+      list.failed = null;
+      if (list.openDate && !Array.isArray(lessons[date]?.practiceItems)) loadSavedDates(list, [date], date);
+      else renderSavedSentences();
+      game.querySelector(`[data-saved-date="${date}"]`)?.focus({preventScroll: true});
+    }));
+    game.querySelectorAll('[data-unsave]').forEach(button => button.addEventListener('click', async () => {
+      button.disabled = true;
+      await toggleSaved(button.dataset.unsave);
+      if (state === list) renderSavedSentences();
+    }));
+  }
+  async function loadSavedDates(list, dates, target) {
+    const request = {};
+    list.request = request;
+    list.loading = target;
+    list.failed = null;
+    renderSavedSentences();
+    const results = await Promise.allSettled(dates.map(date => window.PE_SYNC.loadLesson(date)));
+    if (state !== list || list.request !== request) return;
+    list.loading = null;
+    if (results.some(result => result.status === 'rejected')) {
+      list.failed = target;
+    } else if (target === 'all' && savedEntries().length) {
+      startSavedReview();
       return;
     }
-    const entries = savedEntries();
-    clearTimers();
-    state = {mode: 'savedList', origin: 'saved', date: entries[0]?.date || today};
-    document.body.classList.add('is-playing');
-    home.classList.add('hidden'); game.classList.remove('hidden');
-    game.innerHTML = `<div class="game-card saved-list"><p class="kicker">SAVED SENTENCES</p><h2>저장한 문장 · ${entries.length}개</h2><p class="hint">다시 연습할 문장을 모아 두었어요.</p>${entries.length ? '<button class="btn solo-action" id="reviewSavedButton">저장한 문장 연습하기</button>' : '<div class="empty">아직 저장한 문장이 없어요. 문장 완성에서 모범답안을 본 뒤 저장할 수 있어요.</div>'}<div class="saved-items">${entries.map(entry => `<div class="saved-item"><span>${escape(formatDate(entry.date))} · ${escape(entry.group)} · ${escape(lessons[entry.date].topic)}</span><p class="saved-ko">${escape(entry.contextKo)}</p><p class="saved-en">${escape(entry.sentence.replace('___', entry.answer))}</p><button class="text-button" data-unsave="${escape(entry.id)}">저장 해제</button></div>`).join('')}</div><button class="btn alt solo-action" id="savedBackButton">지난 수업으로</button></div>`;
-    document.getElementById('reviewSavedButton')?.addEventListener('click', startSavedReview);
-    document.getElementById('savedBackButton').addEventListener('click', showHome);
-    game.querySelectorAll('[data-unsave]').forEach(button => button.addEventListener('click', async () => { await toggleSaved(button.dataset.unsave); showSavedSentences(); }));
-    window.scrollTo(0, 0);
+    renderSavedSentences();
   }
   function startSavedReview() {
     const entries = savedEntries();
@@ -687,7 +728,9 @@
       <div class="mark-legend"><span><b class="legend-bold">Aa</b> Power Expression</span><span><b class="legend-pattern">Aa</b> Power Pattern</span><span><b class="legend-vocab">Aa</b> Power Vocab</span></div>
       <div class="dialog-body" lang="en">${turns}</div>
       <button class="btn reading-finish" id="readingFinish">읽기 완료</button>
+      <p class="reading-result hidden" id="readingResult" role="status" tabindex="-1"></p>
       <button class="translation-toggle" id="translationToggle" aria-expanded="false">한국어 해석 보기</button>
+      ${state?.mode === 'previewRead' ? `<button class="btn reading-finish hidden" id="readingNext">${state.origin === 'preview' ? '예습 마치기' : '문장 완성으로 →'}</button>` : ''}
     </div>`;
   }
   function readingNote(target, kind) {
@@ -717,7 +760,7 @@
       gauge.setAttribute('aria-valuenow', String(Math.round(remaining)));
       gauge.setAttribute('aria-valuetext', `목표 시간 ${Math.max(0, Math.ceil(target - readingElapsed))}초 남음`);
     }
-    status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= fastTarget ? '200 WPM 달성!' : readingElapsed <= target ? '150 WPM 목표 달성!' : '목표 시간 초과 · 읽기 완료' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
+    status.textContent = readingCompleted ? readingElapsed === 0 ? '시간 미측정' : readingElapsed <= fastTarget ? '200 WPM 달성!' : readingElapsed <= target ? '150 WPM 목표 달성!' : '목표 시간 초과' : readingStart !== null ? readingElapsed <= target ? '읽는 중' : '목표 시간 지남' : readingElapsed === 0 ? '준비' : '일시정지';
     if (readingCompleted && readingElapsed > 0) status.textContent += ` · ${Math.ceil(readingElapsed)}초`;
     status.classList.toggle('over', readingElapsed > target);
   }
@@ -737,27 +780,45 @@
     clearInterval(readTicker); readTicker = null; readingStart = null; readingElapsed = 0; readingCompleted = false;
     document.getElementById('readingButton').textContent = '읽기 시작';
     document.getElementById('readingButton').disabled = false;
-    document.getElementById('readingFinish').textContent = '읽기 완료';
+    document.getElementById('readingFinish').classList.remove('hidden');
+    document.getElementById('readingResult').classList.add('hidden');
+    document.getElementById('readingNext')?.classList.add('hidden');
     updateReading();
   }
   function finishReading() {
-    if (state?.mode === 'previewRead' && readingCompleted) {
-      if (state.origin === 'history' || state.origin === 'review') { state.mode = 'practice'; state.practicePhase = 'compose'; }
-      else state.mode = 'previewDone';
-      state.index = 0; renderGame();
-      game.scrollIntoView({ block: 'start' });
-      return;
-    }
+    if (readingCompleted) return;
     if (readingStart !== null) updateReading();
-    clearInterval(readTicker); readTicker = null; readingStart = null; readingCompleted = true;
+    clearInterval(readTicker);
+    readTicker = null;
+    readingStart = null;
+    readingCompleted = true;
     document.getElementById('readingButton').disabled = true;
-    document.getElementById('readingFinish').textContent = state?.mode === 'previewRead' ? state.origin === 'preview' ? '예습 마치기' : '문장 완성 시작' : '읽기 완료 ✓';
+    document.getElementById('readingFinish').classList.add('hidden');
     updateReading();
+    const result = document.getElementById('readingResult');
+    result.textContent = `읽기 완료 · ${document.getElementById('readingStatus').textContent}`;
+    result.classList.remove('hidden');
+    document.getElementById('readingNext')?.classList.remove('hidden');
+    result.focus({preventScroll: true});
+  }
+
+  function advanceReading() {
+    if (state?.mode !== 'previewRead' || !readingCompleted) return;
+    if (state.origin === 'history' || state.origin === 'review') {
+      state.mode = 'practice';
+      state.practicePhase = 'compose';
+    } else {
+      state.mode = 'previewDone';
+    }
+    state.index = 0;
+    renderGame();
+    game.scrollIntoView({block: 'start'});
   }
 
   async function start(mode, date, randomPool = 'month') {
     if (!lessons[date]) return;
     const origin = activeTab;
+    const reviewUid = window.PE_SYNC?.user?.uid || null;
     if (origin === 'history') {
       if (historyDate !== date) historyListPosition = null;
       historyDate = date;
@@ -783,17 +844,19 @@
       }
     }
     clearTimers();
-    state = { mode: mode === 'skim' ? 'flash' : mode === 'historyQuiz' || mode === 'reviewJourney' && activeTab === 'history' ? 'previewQuiz' : mode === 'reviewJourney' ? 'recall' : mode, origin: activeTab, date, index: 0, score: 0, locked: false, seconds: 10, quizAnswers: [], reviewSeconds: 30, practicePhase: 'compose', quizPhase: 'think', flashOnly: mode === 'skim', detailsFromQuiz: false, guidedReview: mode === 'reviewJourney', randomPool };
+    state = { mode: mode === 'skim' ? 'flash' : mode === 'historyQuiz' || mode === 'reviewJourney' && activeTab === 'history' ? 'previewQuiz' : mode === 'reviewJourney' ? 'recall' : mode, origin: activeTab, date, index: 0, score: 0, locked: false, seconds: 10, quizAnswers: [], reviewSeconds: 30, practicePhase: 'compose', quizPhase: 'think', flashOnly: mode === 'skim', detailsFromQuiz: false, guidedReview: mode === 'reviewJourney', randomPool, reviewUid, quizOptions: [] };
     document.body.classList.add('is-playing');
     home.classList.add('hidden'); game.classList.remove('hidden');
     renderGame();
     window.scrollTo(0, 0);
   }
-  function orderedOptions(correct, items, index) {
-    const others = items.map(item => item.en).filter(value => value !== correct);
-    const order = [2, 4, 1, 3, 0][index % 5];
-    others.splice(order, 0, correct);
-    return others;
+  function shuffledOptions(items) {
+    const options = [...new Set(items.map(item => item.en))];
+    for (let i = options.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    return options;
   }
   function header(label, count, total = 5) {
     return `<div class="game-top"><span class="game-label">${label} · ${count} / ${total}</span><button class="text-button" id="backButton">나가기</button></div><div class="progress"><span style="width:${count * 100 / total}%"></span></div>`;
@@ -817,6 +880,7 @@
       document.getElementById('readingButton').addEventListener('click', toggleReading);
       document.getElementById('readingReset').addEventListener('click', resetReading);
       document.getElementById('readingFinish').addEventListener('click', finishReading);
+      document.getElementById('readingNext')?.addEventListener('click', advanceReading);
       document.getElementById('translationToggle').addEventListener('click', toggleTranslation);
       game.scrollIntoView({ block: 'start' });
       return;
@@ -827,6 +891,7 @@
       document.getElementById('readingButton').addEventListener('click', toggleReading);
       document.getElementById('readingReset').addEventListener('click', resetReading);
       document.getElementById('readingFinish').addEventListener('click', finishReading);
+      document.getElementById('readingNext')?.addEventListener('click', advanceReading);
       document.getElementById('translationToggle').addEventListener('click', toggleTranslation);
       game.scrollIntoView({ block: 'start' });
       return;
@@ -844,7 +909,7 @@
       return;
     }
     const correct = item.en;
-    const options = orderedOptions(correct, lesson.items, index);
+    const options = state.quizOptions[index] ??= shuffledOptions(lesson.items);
     const label = mode === 'previewQuiz' ? state.origin === 'history' ? '지난 수업 퀴즈' : '예습 확인' : '표현 퀴즈';
     const thinking = state.quizPhase === 'think';
     game.innerHTML = `<div class="game-card">${header(label, index + 1)}${countdownGauge(thinking ? '영어 표현 떠올리기' : '선택 시간', 5, {sticky: true})}<div class="question">이 뜻에 맞는 영어 표현은?</div><div class="meaning-prompt">${escape(item.ko)}</div>
@@ -973,17 +1038,44 @@
     document.getElementById('nextPractice')?.addEventListener('click', () => { state.index += 1; state.practicePhase = 'compose'; renderGame(); });
     if (isCompose) startTimer(() => { state.practicePhase = 'answer'; renderGame(); }, 10);
   }
-  function renderPracticeDone() {
-    const total = state.practiceItems?.length || lessons[state.date].practiceItems?.length || lessons[state.date].items.length;
-    if (state.guidedReview && !state.reviewRecorded) {
-      state.reviewRecorded = true;
-      if (window.PE_SYNC?.user && window.PE_SYNC?.ready) {
-        window.PE_SYNC.record(state.date).catch(() => {});
-      }
+  function updateReviewSaveStatus(completed) {
+    if (state !== completed) return;
+    const status = document.getElementById('reviewSaveStatus');
+    if (!status) return;
+    status.textContent = completed.reviewSave === 'saved' ? `저장됨 · 복습 ${reviewCount(completed.date)}회`
+      : completed.reviewSave === 'failed' ? '복습 기록을 저장하지 못했어요.'
+      : '복습 기록 저장 중…';
+    document.getElementById('retryReviewSave').classList.toggle('hidden', completed.reviewSave !== 'failed');
+  }
+  async function saveCompletedReview(completed) {
+    if (!completed.reviewUid || ['saving', 'saved'].includes(completed.reviewSave)) return;
+    completed.reviewSave = 'saving';
+    updateReviewSaveStatus(completed);
+    try {
+      await window.PE_SYNC.record(completed.date, completed.reviewUid);
+      completed.reviewSave = 'saved';
+    } catch (_) {
+      completed.reviewSave = 'failed';
     }
-    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview && window.PE_SYNC?.user ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview && window.PE_SYNC?.user ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div></div>`;
+    updateReviewSaveStatus(completed);
+  }
+  function renderPracticeDone() {
+    const completed = state;
+    const total = completed.practiceItems?.length || lessons[completed.date].practiceItems?.length || lessons[completed.date].items.length;
+    const showReviewSave = completed.guidedReview && completed.reviewUid;
+    game.innerHTML = `<div class="game-card"><p class="kicker">${completed.origin === 'saved' ? '저장한 문장' : escape(formatDate(completed.date))}</p>
+      <h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.</p>
+      ${showReviewSave ? '<p class="review-save-status" role="status" id="reviewSaveStatus"></p><button class="btn alt hidden" id="retryReviewSave">기록 다시 저장</button>' : ''}
+      ${completed.guidedReview && window.PE_SYNC?.user ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}
+      <div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>
+    </div>`;
+    if (showReviewSave) {
+      document.getElementById('retryReviewSave').addEventListener('click', () => saveCompletedReview(completed));
+      updateReviewSaveStatus(completed);
+      if (!completed.reviewSave) saveCompletedReview(completed);
+    }
     document.getElementById('completionRandom')?.addEventListener('click', restartRandomAfterReview);
-    document.getElementById('retry').addEventListener('click', () => state.origin === 'saved' ? startSavedReview() : start('practice', state.date));
+    document.getElementById('retry').addEventListener('click', () => completed.origin === 'saved' ? startSavedReview() : start('practice', completed.date));
     document.getElementById('homeButton').addEventListener('click', showHome);
   }
   function renderAnswerRows(lesson) {
@@ -1096,8 +1188,8 @@
   window.addEventListener('pe-sync-updated', () => {
     refreshListenControls();
     if (!state) renderHome();
-    else if (state.mode === 'savedList') showSavedSentences();
-    else if (state.mode === 'practice' && state.index >= (state.practiceItems?.length || lessons[state.date].practiceItems?.length || 5)) renderPracticeDone();
+    else if (state.mode === 'savedList') renderSavedSentences();
+    else if (state.mode === 'practice' && state.reviewSave) updateReviewSaveStatus(state);
   });
   window.addEventListener('pe-lessons-updated', () => {
     if (window.PE_LESSONS_STATUS === 'signin') historyOwner = null;

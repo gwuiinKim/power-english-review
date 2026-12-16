@@ -267,3 +267,84 @@
 .history-lesson-page .kicker { margin: 0; }
 .history-lesson-page h2 { overflow-wrap: anywhere; }
 .history-lesson-page-counts { margin: 10px 0 2px; color: #315d47; font-size: 14px; font-weight: 700; }
+
+.site-header { height: 72px; gap: 9px; }
+.site-header .brand { margin: 0; font-size: 14px; letter-spacing: .02em; }
+.site-header .brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+.site-header .header-tools { gap: 5px; }
+.site-header .date-pill { white-space: nowrap; padding: 7px 9px; font-size: 12px; }
+.site-header .refresh-button { min-width: 44px; min-height: 44px; }
+.account-panel { position: relative; }
+.account-panel summary {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #245640;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.account-panel summary::-webkit-details-marker { display: none; }
+.account-panel[open] summary { background: #e0ede4; }
+.account-panel-body {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  z-index: 25;
+  width: 220px;
+  max-width: calc(100vw - 38px);
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #c9ddce;
+  border-radius: 12px;
+  color: #315a48;
+  box-shadow: 0 6px 18px #102d2b22;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-panel-body > span { display: block; margin-bottom: 8px; }
+.account-panel-body > button { width: 100%; min-height: 44px; }
+.daily-lesson .review-count-label { display: inline; margin: 0 0 0 10px; }
+.daily-broadcast { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.daily-broadcast .episode-action { margin: 0; }
+.daily-broadcast .listen-control { margin: 0; }
+.daily-broadcast .episode-manual { width: 100%; }
+.daily-actions { margin-top: 14px; }
+.daily-copy { justify-self: center; min-height: 44px; }
+.reading-result, .review-save-status { border-radius: 12px; background: #e9f5eb; color: #244c38; padding: 12px 14px; font-weight: 700; }
+.saved-date-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.saved-date-toggle > span:first-child { display: grid; gap: 4px; }
+.saved-date-toggle > span:last-child { flex: 0 0 auto; }
+.saved-date-content { margin-top: 8px; }
+.saved-entry { padding: 9px 0 2px; border-top: 1px solid #d5e5da; }
+.saved-list .game-top { gap: 8px; }
+@media (max-width: 480px) {
+  .site-header { height: 62px; }
+  .site-header .brand { gap: 6px; font-size: 12px; }
+  .site-header .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
+  .site-header .date-pill { padding: 5px 6px; font-size: 11px; }
+  .site-header .refresh-button { font-size: 22px; }
+  .daily-lesson { padding: 18px; }
+  .daily-broadcast { column-gap: 10px; }
+  .daily-broadcast .listen-control { column-gap: 6px; }
+  .daily-broadcast .listen-control .btn { padding-inline: 8px; }
+}

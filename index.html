@@ -7,26 +7,24 @@
   <meta name="description" content="Power English를 빠르게 예습하고 복습하는 학습 사이트입니다.">
   <title>Power English Review</title>
   <link rel="icon" href="favicon.svg?v=20261214-25" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261216-95">
+  <link rel="stylesheet" href="style.css?v=20261216-97">
 </head>
 <body>
   <div class="app-shell">
     <header class="site-header">
-      <div class="brand"><img class="brand-mark" src="favicon.svg?v=20261214-25" width="48" height="48" alt=""><span>POWER<br>ENGLISH <em>REVIEW</em></span></div>
-      <div class="header-tools"><div id="todayLabel" class="date-pill"></div><button id="refreshButton" class="refresh-button" type="button" aria-label="새로고침" title="새로고침">↻</button></div>
+      <h1 class="brand"><img class="brand-mark" src="favicon.svg?v=20261214-25" width="48" height="48" alt=""><span>POWER<br>ENGLISH <em>REVIEW</em></span></h1>
+      <div class="header-tools">
+        <div id="todayLabel" class="date-pill"></div>
+        <button id="refreshButton" class="refresh-button" type="button" aria-label="새로고침" title="새로고침">↻</button>
+        <details id="syncPanel" class="account-panel" hidden><summary>계정</summary><div class="account-panel-body"></div></details>
+      </div>
     </header>
 
     <main>
-      <div id="syncPanel" class="sync-panel" hidden></div>
-
-      <section class="intro">
-        <div><p class="eyebrow">YOUR DAILY ENGLISH ROUTINE</p><h1>Power English<br><i>내용을 빠르게</i><br>복습해보아요.</h1><p class="intro-copy">내일 예습부터 오늘 복습과 지난 수업까지, 하루 다섯 표현을 가볍게.</p></div>
-      </section>
-
       <nav class="tabs" aria-label="학습 모드">
-        <button class="tab active" data-tab="review" aria-selected="true">오늘 복습</button>
-        <button class="tab" data-tab="preview" aria-selected="false">내일 예습</button>
-        <button class="tab" data-tab="history" aria-selected="false">지난 수업</button>
+        <button class="tab active" data-tab="review" aria-pressed="true">오늘 복습</button>
+        <button class="tab" data-tab="preview" aria-pressed="false">내일 예습</button>
+        <button class="tab" data-tab="history" aria-pressed="false">지난 수업</button>
       </nav>
 
       <aside id="listenReturn" class="listen-return" aria-label="최근 연 방송" hidden></aside>
@@ -41,8 +39,8 @@
   <script>window.POWER_ENGLISH_LESSONS = Object.fromEntries(Object.entries(window.POWER_ENGLISH_CATALOG).map(([date, info]) => [date, {...info}])); window.PE_LESSONS_STATUS = "loading";</script>
   <script src="firebase-config.js?v=20261214-26"></script>
   <script src="ebs-episodes.js?v=20261216-96"></script>
-  <script src="script.js?v=20261216-95"></script>
-  <script type="module" src="firebase-sync.js?v=20261216-79"></script>
+  <script src="script.js?v=20261216-97"></script>
+  <script type="module" src="firebase-sync.js?v=20261216-97"></script>
   <script>
     setTimeout(() => {
       if (window.PE_LESSONS_STATUS !== 'loading') return;

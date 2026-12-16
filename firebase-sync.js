@@ -6,11 +6,6 @@ function localCount(date) {
   catch (_) { return 0; }
 }
 
-function setLocalCount(date, count) {
-  try { localStorage.setItem(`pe:reviewCount:${date}`, String(count)); } catch (_) {}
-  window.dispatchEvent(new Event('pe-sync-updated'));
-}
-
 function localCounts() {
   const counts = {};
   try {
@@ -24,28 +19,15 @@ function localCounts() {
   } catch (_) {}
   return counts;
 }
-function localSavedSentences() {
-  try {
-    const ids = JSON.parse(localStorage.getItem('pe:savedSentences') || '[]');
-    return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}:(?:base|sheet):[1-5]$/.test(id)))] : [];
-  } catch (_) { return []; }
-}
-
-function setLocalSavedSentences(ids, userId) {
-  try {
-    localStorage.setItem('pe:savedSentences', JSON.stringify(ids));
-    localStorage.setItem('pe:savedOwnerUid', userId);
-  } catch (_) {}
-  window.dispatchEvent(new Event('pe-sync-updated'));
-}
-
 function showPanel(message, buttonLabel, onClick) {
+  const connected = buttonLabel === '연결 해제';
+  const panelBody = panel.querySelector('.account-panel-body');
   panel.hidden = false;
-  panel.classList.toggle('is-connected', buttonLabel === '연결 해제');
-  panel.innerHTML = '';
+  panel.querySelector('summary').textContent = connected ? '계정' : '로그인';
+  panelBody.replaceChildren();
   const description = document.createElement('span');
   description.textContent = message;
-  panel.appendChild(description);
+  panelBody.appendChild(description);
   if (buttonLabel) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -62,7 +44,7 @@ function showPanel(message, buttonLabel, onClick) {
       button.textContent = buttonLabel;
     }
     button.addEventListener('click', onClick);
-    panel.appendChild(button);
+    panelBody.appendChild(button);
   }
 }
 
@@ -214,19 +196,12 @@ async function initializeSync() {
       const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
       await firestoreApi.setDoc(progress, {savedSentences: saved ? firestoreApi.arrayUnion(id) : firestoreApi.arrayRemove(id)}, {merge: true});
     },
-    async record(date) {
-      if (!sync.user || !sync.ready) throw new Error('동기화가 준비되지 않았어요.');
-      const before = localCount(date);
-      setLocalCount(date, before + 1);
-      try {
-        const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
-        await firestoreApi.setDoc(progress, {[date]: firestoreApi.increment(1)}, {merge: true});
-      } catch (error) {
-        setLocalCount(date, before);
-        showPanel('기록을 저장하지 못했어요. 네트워크를 확인해 주세요.', '다시 로그인', signIn);
-        throw error;
-      }
+    async record(date, uid) {
+      if (!uid || sync.user?.uid !== uid) throw new Error('학습을 시작한 계정으로 다시 로그인해 주세요.');
+      const progress = firestoreApi.doc(database, 'users', uid, 'data', 'reviews');
+      await firestoreApi.setDoc(progress, {[date]: firestoreApi.increment(1)}, {merge: true});
     }
+
   };
   window.PE_SYNC = sync;
 
@@ -239,6 +214,12 @@ async function initializeSync() {
   }
 
   async function importLocalCounts(user) {
+    // Import only the older browser mirror whose account can be verified.
+    let owner;
+    try { owner = localStorage.getItem('pe:savedOwnerUid'); } catch (_) { return; }
+    if (owner !== user.uid) return;
+    const values = localCounts();
+    if (!Object.keys(values).length) return;
     let deviceId;
     try {
       deviceId = localStorage.getItem('pe:reviewDeviceId');
@@ -258,11 +239,9 @@ async function initializeSync() {
       if (imported.exists()) return;
       const progress = await transaction.get(progressRef);
       const existing = progress.data() || {};
-      const values = localCounts();
-      if (Object.keys(values).length) {
-        const merged = Object.fromEntries(Object.entries(values).map(([date, count]) => [date, Math.max(count, Number(existing[date]) || 0)]));
-        transaction.set(progressRef, merged, {merge: true});
-      }
+      if (sync.user?.uid !== user.uid) throw new Error('로그인 상태가 변경됐어요.');
+      const merged = Object.fromEntries(Object.entries(values).filter(([date, count]) => count > (Number(existing[date]) || 0)));
+      if (Object.keys(merged).length) transaction.set(progressRef, merged, {merge: true});
       transaction.set(importRef, {importedAt: firestoreApi.serverTimestamp()});
     });
     try { localStorage.setItem(completionKey, 'done'); } catch (_) {}
@@ -279,43 +258,34 @@ async function initializeSync() {
     sync.ready = false;
     sync.listenCounts = {};
     sync.reviewCounts = {};
+    sync.savedSentences = [];
     if (!user) {
       setLessonStatus('ready');
-      showPanel('지난 수업과 학습 기록을 사용하려면 로그인하세요.', 'Google로 로그인', signIn);
+      showPanel('학습 기록을 저장하고 지난 수업을 보려면 로그인하세요.', 'Google로 로그인', signIn);
       return;
     }
-    setLessonStatus('ready');
-    showPanel('기존 복습 기록을 불러오는 중이에요.');
-    try {
-      await importLocalCounts(user);
+
+    const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
+    showPanel('학습 기록을 불러오는 중이에요.', '연결 해제', () => authApi.signOut(auth));
+    stopListening = firestoreApi.onSnapshot(progressRef, {includeMetadataChanges: true}, snapshot => {
+      if (generation !== authGeneration || (!snapshot.exists() && snapshot.metadata.fromCache)) return;
+      const data = snapshot.data() || {};
+      sync.listenCounts = data.listenCounts || {};
+      sync.reviewCounts = data;
+      sync.savedSentences = Array.isArray(data.savedSentences)
+        ? [...new Set(data.savedSentences.filter(id => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}:(?:base:[1-5]|sheet:[1-3])$/.test(id)))]
+        : [];
+      sync.ready = true;
+      showPanel(snapshot.metadata.fromCache ? '저장된 학습 기록을 보고 있어요.' : '학습 기록 동기화됨', '연결 해제', () => authApi.signOut(auth));
+      window.dispatchEvent(new Event('pe-sync-updated'));
+    }, () => {
       if (generation !== authGeneration) return;
-      const progressRef = firestoreApi.doc(database, 'users', user.uid, 'data', 'reviews');
-      let savedOwner = null;
-      try { savedOwner = localStorage.getItem('pe:savedOwnerUid'); } catch (_) {}
-      // An owner marker means these IDs were already received from Firestore.
-      // Re-uploading that cache on every visit could restore a sentence removed elsewhere.
-      const pendingSaved = !savedOwner ? localSavedSentences() : [];
-      if (pendingSaved.length) await firestoreApi.setDoc(progressRef, {savedSentences: firestoreApi.arrayUnion(...pendingSaved)}, {merge: true});
-      stopListening = firestoreApi.onSnapshot(progressRef, {includeMetadataChanges: true}, snapshot => {
-        if (generation !== authGeneration) return;
-        // A missing local cache is not an empty server record. Wait for the
-        // server instead of clearing saved sentences from an initial cache miss.
-        if (!snapshot.exists() && snapshot.metadata.fromCache) return;
-        const counts = snapshot.data() || {};
-        sync.listenCounts = counts.listenCounts || {};
-        sync.reviewCounts = counts;
-        sync.ready = true;
-        sync.savedSentences = Array.isArray(counts.savedSentences) ? counts.savedSentences : [];
-        setLocalSavedSentences(sync.savedSentences, user.uid);
-        Object.entries(counts).forEach(([date, count]) => {
-          if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(count) && count >= 0) {
-            if (localCount(date) !== count) setLocalCount(date, count);
-          }
-        });
-        showPanel(snapshot.metadata.fromCache ? '저장된 복습 기록 사용 중 · 연결되면 자동 동기화' : '청취·복습 기록과 저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
-      }, () => showPanel('복습 횟수를 불러오지 못했어요. 새로고침해 주세요.'));
-    } catch (_) {
-      showPanel('기존 복습 횟수를 옮기지 못했어요. 새로고침해 주세요.');
-    }
+      showPanel('학습 기록을 불러오지 못했어요. 새로고침해 주세요.', '연결 해제', () => authApi.signOut(auth));
+    });
+    setLessonStatus('ready');
+    await importLocalCounts(user).catch(() => {
+      // A failed legacy import must not block the current account's snapshot.
+    });
+
   });
 }
