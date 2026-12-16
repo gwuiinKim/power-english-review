@@ -307,14 +307,18 @@
 }
 .account-panel-body > span { display: block; margin-bottom: 8px; }
 .account-panel-body > button { width: 100%; min-height: 44px; }
-.daily-lesson .review-count-label { display: inline; width: auto; margin: 0; }
-.daily-lesson .kicker .review-count-label { margin-inline-start: 10px; }
+.lesson-date-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.random-lesson .lesson-date-line { margin: 0 0 8px; }
+.lesson-review-badge { padding: 3px 8px; border-radius: 999px; background: #dceddf; color: #245840; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
 .daily-broadcast { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
-.daily-broadcast .episode-action { margin: 0; }
-.daily-broadcast .listen-control { margin: 0; }
+.daily-broadcast .episode-action, .daily-broadcast .listen-control { margin: 0; }
 .daily-broadcast .episode-manual { width: 100%; }
+.daily-broadcast .episode-action, .daily-broadcast .listen-control, .broadcast-count { white-space: nowrap; }
+.broadcast-count { font-size: 14px; font-weight: 700; }
 .daily-actions { margin-top: 14px; }
-.daily-copy { justify-self: center; min-height: 44px; }
+.daily-actions .lesson-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.btn.lesson-outline { background: #fff; color: #234d39; border: 1px solid #b8d1c0; padding-inline: 8px; }
+.daily-copy { min-height: 44px; }
 .reading-result, .review-save-status { border-radius: 12px; background: #e9f5eb; color: #244c38; padding: 12px 14px; font-weight: 700; }
 .saved-date-toggle {
   display: flex;
@@ -343,7 +347,10 @@
   .site-header .date-pill { padding: 5px 6px; font-size: 11px; }
   .site-header .refresh-button { font-size: 22px; }
   .daily-lesson { padding: 18px; }
-  .daily-broadcast { column-gap: 10px; }
+  .daily-broadcast { column-gap: 8px; }
+  .daily-broadcast .episode-action { font-size: 14px; gap: 4px; }
   .daily-broadcast .listen-control { column-gap: 6px; }
   .daily-broadcast .listen-control .btn { padding-inline: 8px; }
+  .random-selection { padding-inline: 14px; }
+  .random-lesson { padding-inline: 10px; }
 }

@@ -27,6 +27,10 @@
     if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
   }
+  function lessonBroadcast(date, {showListenCount = false, allowManualLink = false} = {}) {
+    return `<div class="daily-broadcast">${episodeAction(date)}${showListenCount && !episodeId(date)
+      ? `<span class="broadcast-count" data-listen-count="${date}">청취 ${listenCount(date)}회</span>` : ''}${allowManualLink ? manualEpisodeControl(date) : ''}</div>`;
+  }
   function manualEpisodeControl(date) {
     if (date !== today || episodeId(date)) return '';
     return `<details class="episode-manual"><summary>🎧 EBS 방송 링크 가져오기</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>EBS에서 오늘 방송을 찾아 주소를 복사해 붙여 넣어 주세요. 모든 기기에서 사용할 수 있도록 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
@@ -214,22 +218,20 @@
     const isReview = mode !== 'preview';
     const modeLabel = isHistory ? '지난 수업' : isReview ? '오늘 복습' : '내일 예습';
     const showCounts = lesson && isReview && window.PE_SYNC?.user;
-    const dateLine = `<p class="kicker">${escape(formatDate(date))} · ${modeLabel}${showCounts
-      ? `<span class="review-count-label">복습 ${reviewCount(date)}회</span>` : ''}</p>`;
+    const dateLine = lessonDateLine(date, showCounts);
     return `<section class="lesson-card daily-lesson${isHistory ? ' history-lesson-page' : ''}">
       ${isHistory ? `<div class="game-top">${dateLine}<button class="text-button random-back" type="button" id="historyLessonBack"><span aria-hidden="true">←</span> 목록으로</button></div>` : dateLine}
       <h2 ${lesson ? 'lang="en"' : ''} ${isHistory ? 'tabindex="-1"' : ''}>${lesson ? escape(lesson.topic) : '아직 준비된 자료가 없어요'}</h2>
       ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>
-        <div class="daily-broadcast">${episodeAction(date)}${isHistory && !episodeId(date)
-          ? `<span class="review-count-label" data-listen-count="${date}">청취 ${listenCount(date)}회</span>` : ''}${mode === 'review' ? manualEpisodeControl(date) : ''}</div>
+        ${lessonBroadcast(date, {showListenCount: isHistory, allowManualLink: mode === 'review'})}
         <div class="review-actions daily-actions">
           <button class="btn solo-action" data-action="${isReview ? 'reviewJourney' : 'flash'}">${isReview ? '표현 복습 시작' : '표현 학습 시작'}</button>
-          ${isReview ? `<button class="btn alt solo-action review-skim" data-action="skim">${isHistory ? '이날의' : '오늘의'} 표현 빠르게 훑어보기 · 각 5초</button>` : ''}
+          ${isReview ? `<button class="btn alt solo-action review-skim" data-action="skim">표현 훑어보기 · 각 5초</button>` : ''}
           <div class="lesson-quick-actions">
-            <button class="btn alt" data-action="details">표현 자세히 보기</button>
-            <button class="btn alt" data-action="dialogOnly">대화문 보기</button>
+            <button class="btn lesson-outline" data-action="details">표현 자세히 보기</button>
+            <button class="btn lesson-outline" data-action="dialogOnly">대화문 보기</button>
           </div>
-          ${mode === 'review' ? '<button class="text-button daily-copy" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+          ${mode === 'review' ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
     </section>`;
@@ -271,8 +273,9 @@
   function listenCount(date) {
     return Math.max(0, Number(window.PE_SYNC?.listenCounts?.[date]) || 0);
   }
-  function progressLabel(date) {
-    return `청취 ${listenCount(date)}회 · ${reviewCount(date) ? `복습 ${reviewCount(date)}회` : '복습 전'}`;
+  function lessonDateLine(date, showCount) {
+    return `<p class="kicker lesson-date-line"><time datetime="${date}">${escape(formatDate(date))}</time>${showCount
+      ? `<span class="lesson-review-badge" data-review-count="${date}">복습 ${reviewCount(date)}회</span>` : ''}</p>`;
   }
   function lessonStartLabel(date) {
     return listenCount(date) || reviewCount(date) ? '복습 시작' : '학습 시작';
@@ -285,7 +288,7 @@
   function listenControl(date) {
     if (!window.PE_SYNC?.user || date > today) return '';
     const disabled = !window.PE_SYNC.ready || listenWrite;
-    return `<div class="listen-control"><span data-listen-count="${date}">청취 ${listenCount(date)}회</span><button type="button" class="btn alt" data-record-listen="${date}" ${disabled ? 'disabled' : ''}>청취 1회 기록</button></div>`;
+    return `<div class="listen-control"><span data-listen-count="${date}">청취 ${listenCount(date)}회</span><button type="button" class="btn alt" data-record-listen="${date}" ${disabled ? 'disabled' : ''}>청취 기록 +1</button></div>`;
   }
   function listenKey(uid) { return `pe:recentBroadcast:${uid}`; }
   function recentBroadcast(uid) {
@@ -369,8 +372,8 @@
     document.querySelectorAll('[data-listen-count]').forEach(label => {
       label.textContent = `청취 ${listenCount(label.dataset.listenCount)}회`;
     });
-    document.querySelectorAll('[data-listen-progress]').forEach(label => {
-      label.textContent = progressLabel(label.dataset.listenProgress);
+    document.querySelectorAll('[data-review-count]').forEach(label => {
+      label.textContent = `복습 ${reviewCount(label.dataset.reviewCount)}회`;
     });
     document.querySelectorAll('[data-random-start]').forEach(button => {
       button.textContent = lessonStartLabel(button.dataset.randomStart);
@@ -643,12 +646,12 @@
         <button class="text-button random-back" type="button" id="randomBack"><span aria-hidden="true">←</span> 목록으로</button>
       </div>
       <div class="random-lessons"><article class="random-lesson">
-        <p class="kicker">${escape(formatDate(date))}</p>
-        <h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>
-        <p class="hint" data-listen-progress="${date}">${progressLabel(date)}</p>${episodeAction(date)}
+        ${lessonDateLine(date, true)}
+        <h3 lang="en">${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>
+        ${lessonBroadcast(date, {showListenCount: true})}
         <div class="random-lesson-actions" aria-busy="${!ready}">
           <button class="btn solo-action" type="button" data-random-start="${date}" ${ready ? '' : 'disabled'}>${lessonStartLabel(date)}</button>
-          <button class="btn alt solo-action" type="button" id="randomSkim" ${ready ? '' : 'disabled'}>이날의 표현 빠르게 훑어보기 · 각 5초</button>
+          <button class="btn alt solo-action" type="button" id="randomSkim" ${ready ? '' : 'disabled'}>표현 훑어보기 · 각 5초</button>
         </div>
         <p class="random-load-status ${ready ? 'hidden' : ''}" id="randomLoadStatus" role="status">${ready ? '' : '수업 자료를 준비하고 있어요.'}</p>
         <button class="text-button hidden" type="button" id="randomLoadRetry">다시 불러오기</button>
