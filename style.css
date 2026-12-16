@@ -160,7 +160,7 @@
   justify-content: space-between;
   gap: 12px;
 }
-.history-saved, .history-filter-select, .history-month-select select {
+.history-saved, .history-filter-select, .history-month-select {
   min-height: 44px;
   border: 1px solid #9ebbae;
   border-radius: 10px;
@@ -179,25 +179,38 @@
   background: currentColor;
   clip-path: polygon(0 0,100% 0,100% 100%,50% 73%,0 100%,0 0,15% 13%,15% 77%,50% 56%,85% 77%,85% 13%,15% 13%);
 }
-.history-random-card {
+.history-card { display: grid; gap: 16px; }
+.history-review-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin: 24px 0 28px;
-  padding: 20px 24px;
-  border-radius: 18px;
-  background: #104b37;
-  color: #fff;
+  margin-top: 20px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #e6f5e9;
+  color: #12452e;
 }
-.history-card .history-random-card h3 { color: #fff; font-size: 22px; font-weight: 800; margin: 0; }
-.history-random-card p { margin: 5px 0 0; color: #edf7ef; font-size: 14px; line-height: 1.45; }
-.history-random-card .btn { background: #fffdf0; color: #104b37; flex-shrink: 0; min-height: 44px; padding: 10px 16px; }
-.history-random-card .btn:disabled { opacity: .55; cursor: default; filter: none; }
-.history-random-card .btn span { margin-left: 4px; }
+.history-card .history-review-card h3 {
+  display: inline;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #102d2b;
+}
+.history-review-card p { margin: 6px 0 0; color: #405f4d; font-size: 14px; line-height: 1.45; }
+.history-review-card .btn { background: #14583e; flex-shrink: 0; min-height: 44px; padding: 10px 16px; }
+.history-review-card .btn:disabled, .history-new-start:disabled { opacity: .55; cursor: default; filter: none; }
+.history-review-card .btn span, .history-new-start span { margin-left: 4px; }
+.history-range { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: #cce9d3; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.history-review-card-month { margin-top: 14px; padding: 10px 14px; }
+.history-review-card-month h4 { margin: 0; font-size: 17px; }
+.history-month-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #bfd1c7; margin-top: 12px; }
+.history-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.history-new-start { color: #154432; min-height: 44px; white-space: nowrap; }
 .history-card .history-browse-row h3 { margin: 0; color: #102d2b; font-weight: 800; font-size: 22px; letter-spacing: -.04em; }
 .history-filter-select { max-width: 58%; }
-.history-period-tabs { display: flex; border-bottom: 1px solid #bfd1c7; margin-top: 12px; }
+.history-period-tabs { display: flex; flex: 1; max-width: 420px; }
 .history-period-tabs button {
   flex: 1;
   min-height: 46px;
@@ -210,7 +223,7 @@
   cursor: pointer;
 }
 .history-period-tabs button[aria-pressed="true"] { border-bottom-color: #14583e; color: #11382a; }
-.history-month-select { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; color: #315d47; font-size: 14px; font-weight: 700; }
+.history-month-select { max-width: 47%; margin-bottom: 4px; }
 .history-lesson-list { display: grid; gap: 10px; margin-top: 16px; }
 .history-list-empty { margin-top: 16px; }
 .history-lesson-row {
@@ -240,9 +253,13 @@
 @media (max-width: 480px) {
   .history-title-row { flex-wrap: wrap; }
   .history-saved, .history-filter-select { padding-inline: 8px; }
-  .history-random-card { gap: 10px; padding: 15px; margin: 18px 0 22px; }
-  .history-random-card .btn { padding-inline: 10px; font-size: 14px; }
-  .history-random-card p { font-size: 13px; }
+  .history-review-card { gap: 10px; padding: 13px; }
+  .history-card .history-review-card h3 { font-size: 18px; }
+  .history-review-card .btn { padding-inline: 10px; font-size: 14px; }
+  .history-review-card p { font-size: 13px; }
+  .history-review-card-month h4 { font-size: 14px; }
+  .history-period-tabs button { font-size: 14px; padding-inline: 5px; }
+  .history-month-select { padding-inline: 6px; font-size: 13px; }
   .history-lesson-row { gap: 8px; padding: 10px; }
   .history-lesson-row time { min-width: 44px; font-size: 13px; }
   .history-lesson-text { padding-inline-start: 8px; }
