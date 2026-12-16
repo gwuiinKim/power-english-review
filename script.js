@@ -227,11 +227,6 @@
     setTimeout(() => toast.remove(), 2200);
   }
 
-  function weekStart(date) {
-    const day = new Date(`${date}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
-    return day.toISOString().slice(0, 10);
-  }
   function reviewCount(date) {
     return Number(window.PE_SYNC?.reviewCounts?.[date]) || 0;
   }
@@ -398,9 +393,6 @@
     window.dispatchEvent(new Event('pe-sync-updated'));
     return savedIds().includes(id);
   }
-  function historyDateButtons(dates, current) {
-    return dates.map(date => `<button class="history-choice ${current === date ? 'active' : ''}" data-date="${date}" aria-pressed="${current === date}"><span class="history-date-line"><strong>${formatDate(date)}</strong><span>${progressLabel(date)}</span></span><span class="history-topic-en">${escape(lessons[date].topic)}</span><span class="history-topic-ko">${escape(lessons[date].topicKo)}</span></button>`).join('');
-  }
   function historyLessonRows(dates) {
     return dates.map(date => {
       const selected = historyDate === date;
@@ -417,9 +409,6 @@
         <span class="history-lesson-arrow" aria-hidden="true">›</span>
       </button>`;
     }).join('');
-  }
-  function historyWeekDates(date) {
-    return Object.keys(lessons).filter(candidate => candidate < today && candidate.slice(0, 7) === date.slice(0, 7) && weekStart(candidate) === weekStart(date)).sort();
   }
   function selectedHistoryDates(pool = 'month') {
     const allDates = Object.keys(lessons).filter(date => date < today).sort();
@@ -493,7 +482,6 @@
         <button class="btn alt solo-action review-skim" data-action="skim">이날의 표현 빠르게 훑어보기 · 각 5초</button>
         <div class="lesson-quick-actions"><button class="btn alt" data-action="details">표현 자세히 보기 · 각 40초</button><button class="btn alt" data-action="dialogOnly">대화문 보기 · 시간 재서 읽기</button></div>
         </div>
-        <div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(historyDate), historyDate)}</div></div>
       </div>` : ''}
       </section>
     </div>`;
@@ -927,11 +915,10 @@
         window.PE_SYNC.record(state.date).catch(() => {});
       }
     }
-    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview && window.PE_SYNC?.user ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview && window.PE_SYNC?.user ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">PRACTICE COMPLETE · ${state.origin === 'saved' ? '저장한 문장' : escape(formatDate(state.date))}</p><h2>문장 ${total}개 완성!</h2><p class="hint">해석만 보고 영어 문장을 만들어 봤어요.${state.guidedReview && window.PE_SYNC?.user ? ` 이 날짜의 복습 횟수: ${reviewCount(state.date)}회` : ''}</p>${state.origin !== 'saved' && state.guidedReview && window.PE_SYNC?.user ? '<button class="btn solo-action completion-random" id="completionRandom">다시 랜덤 학습</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 연습하기</button><button class="btn alt" id="homeButton">학습 선택으로</button></div></div>`;
     document.getElementById('completionRandom')?.addEventListener('click', restartRandomAfterReview);
     document.getElementById('retry').addEventListener('click', () => state.origin === 'saved' ? startSavedReview() : start('practice', state.date));
     document.getElementById('homeButton').addEventListener('click', showHome);
-    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
   }
   function renderAnswerRows(lesson) {
     return lesson.items.map((item, index) => {
@@ -964,11 +951,10 @@
   }
   function renderPreviewDone() {
     const isHistory = state.origin === 'history';
-    game.innerHTML = `<div class="game-card"><p class="kicker">${isHistory ? 'REVIEW' : 'PREVIEW'} COMPLETE</p><h2>${isHistory ? `${escape(formatDate(state.date))} 복습 완료!` : '내일 예습 완료!'}</h2><p class="score">${state.score}<small> / 5</small></p><p class="hint">표현 퀴즈와 표현 상세 보기, 대화문 읽기를 마쳤어요.</p><div class="actions"><button class="btn" id="retry">${isHistory ? '다시 복습하기' : '다시 예습하기'}</button><button class="btn alt" id="homeButton">학습 선택으로</button>${isHistory ? '<button class="btn alt" id="practiceButton">문장 완성 연습</button>' : ''}</div>${isHistory ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(state.date), state.date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">${isHistory ? 'REVIEW' : 'PREVIEW'} COMPLETE</p><h2>${isHistory ? `${escape(formatDate(state.date))} 복습 완료!` : '내일 예습 완료!'}</h2><p class="score">${state.score}<small> / 5</small></p><p class="hint">표현 퀴즈와 표현 상세 보기, 대화문 읽기를 마쳤어요.</p><div class="actions"><button class="btn" id="retry">${isHistory ? '다시 복습하기' : '다시 예습하기'}</button><button class="btn alt" id="homeButton">학습 선택으로</button>${isHistory ? '<button class="btn alt" id="practiceButton">문장 완성 연습</button>' : ''}</div></div>`;
     document.getElementById('retry').addEventListener('click', () => start(isHistory ? 'skim' : 'flash', state.date));
     document.getElementById('homeButton').addEventListener('click', showHome);
     document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', state.date));
-    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
   }
   function startDetailTimer(onEnd, seconds = 40) {
     const timerState = state;
@@ -1033,14 +1019,13 @@
     const label = mode === 'previewQuiz' ? '내일 예습' : '표현 퀴즈';
     const key = `pe:${date}:${mode}`;
     try { const best = Number(localStorage.getItem(key) || 0); localStorage.setItem(key, String(Math.max(best, score))); } catch (_) {}
-    game.innerHTML = `<div class="game-card"><p class="kicker">COMPLETED · ${escape(formatDate(date))}</p><h2>${escape(label)} 완료!</h2>${renderScoreSummary()}${mode === 'recall' ? `${countdownGauge('표현 자세히 보기로 자동 이동', state.reviewSeconds, {sticky: true, compact: true})}` : ''}<div class="review-list">${renderAnswerRows(lessons[date])}</div>${mode === 'recall' ? '<button class="btn review-next" id="detailsButton">표현 자세히 보기</button><button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 풀기</button><button class="btn alt" id="homeButton">학습 선택으로</button>${mode === 'recall' ? '<button class="btn alt" id="practiceButton">문장 완성하기</button>' : ''}</div>${state.origin === 'history' ? `<div class="history-next"><h4>같은 주 다른 날짜 복습하기</h4><div class="history-options">${historyDateButtons(historyWeekDates(date), date)}</div></div>` : ''}</div>`;
+    game.innerHTML = `<div class="game-card"><p class="kicker">COMPLETED · ${escape(formatDate(date))}</p><h2>${escape(label)} 완료!</h2>${renderScoreSummary()}${mode === 'recall' ? `${countdownGauge('표현 자세히 보기로 자동 이동', state.reviewSeconds, {sticky: true, compact: true})}` : ''}<div class="review-list">${renderAnswerRows(lessons[date])}</div>${mode === 'recall' ? '<button class="btn review-next" id="detailsButton">표현 자세히 보기</button><button class="btn alt solo-action" id="quizDialogButton">대화문으로 가기</button>' : ''}<div class="actions"><button class="btn" id="retry">다시 풀기</button><button class="btn alt" id="homeButton">학습 선택으로</button>${mode === 'recall' ? '<button class="btn alt" id="practiceButton">문장 완성하기</button>' : ''}</div></div>`;
     document.getElementById('detailsButton')?.addEventListener('click', openAfterQuiz);
     document.getElementById('quizDialogButton')?.addEventListener('click', openQuizDialog);
     if (mode === 'recall') startTimer(openAfterQuiz, state.reviewSeconds, 'reviewSeconds');
     document.getElementById('retry').addEventListener('click', () => start(mode === 'previewQuiz' ? 'flash' : mode, date));
     document.getElementById('homeButton').addEventListener('click', showHome);
     document.getElementById('practiceButton')?.addEventListener('click', () => start('practice', date));
-    game.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => { historyDate = button.dataset.date; start('skim', historyDate); }));
   }
   window.addEventListener('pe-sync-updated', () => {
     refreshListenControls();
