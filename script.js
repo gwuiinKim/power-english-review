@@ -22,7 +22,7 @@
   }
   function manualEpisodeControl(date) {
     if (date !== today || /^\d+$/.test(window.POWER_ENGLISH_EBS_EPISODES?.[date] || '')) return '';
-    return `<details class="episode-manual"><summary>방송 링크 직접 등록</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>오늘 날짜의 방송인지 확인한 뒤 링크를 붙여 넣어 주세요. 이 기기에 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
+    return `<details class="episode-manual"><summary>🎧 EBS 방송 링크 가져오기</summary><form id="manualEpisodeForm"><label for="manualEpisodeUrl">오늘 방송의 EBS 링크</label><input id="manualEpisodeUrl" type="url" inputmode="url" placeholder="https://5dang.ebs.co.kr/..." required><p>EBS에서 오늘 방송을 찾아 주소를 복사해 붙여 넣어 주세요. 이 기기에 저장됩니다.</p><button class="btn alt" type="submit">링크 저장</button><p id="manualEpisodeError" role="alert" hidden></p></form></details>`;
   }
   function parseEpisodeUrl(value) {
     try {
