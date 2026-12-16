@@ -139,3 +139,21 @@
 .episode-manual{margin:5px 0 0;color:#376b4c;font-size:14px}.episode-manual summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:3px}.episode-manual form{display:grid;gap:9px;margin:8px 0 16px;padding:14px;border:1px solid #c9ddce;border-radius:12px;background:#f7faf7}.episode-manual label{font-weight:700}.episode-manual input{width:100%;min-width:0;padding:12px;border:1px solid #a9c3b2;border-radius:9px;font:inherit}.episode-manual p{margin:0;line-height:1.5;color:#587466;font-size:13px}.episode-manual button{width:100%}.episode-manual #manualEpisodeError{color:#a33f2d}
 
 .completion-random{margin:20px 0 0}
+
+.history-filters { margin-bottom: 16px; }
+.history-filters button:disabled { opacity: .55; }
+.listen-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 5px; }
+.listen-control span { font-size: 14px; font-weight: 700; }
+.listen-control .btn, .listen-feedback .btn { min-height: 44px; padding: 8px 14px; font-size: 14px; }
+.listen-control .btn:disabled { opacity: .55; cursor: default; }
+.listen-return, .listen-feedback { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: #f4faf3; border: 1px solid #c9ddce; border-radius: 14px; }
+.listen-return { margin-top: 16px; }
+.listen-return p { margin: 4px 0 0; font-size: 14px; }
+.listen-return .text-button { margin-left: auto; min-height: 44px; }
+.listen-return[hidden], .listen-feedback[hidden] { display: none; }
+.listen-feedback { position: fixed; z-index: 20; inset: auto 16px max(12px, env(safe-area-inset-bottom)); max-width: 480px; margin-inline: auto; box-shadow: 0 4px 16px #102d2b29; justify-content: space-between; }
+.random-lessons { display: grid; gap: 14px; margin-block: 20px; }
+.random-lesson { padding: 16px; border: 1px solid #d8e3da; border-radius: 15px; }
+.random-lesson h3 { margin: 0; }
+.random-lesson p { margin: 5px 0; }
+.random-lesson .solo-action { margin-top: 12px; }

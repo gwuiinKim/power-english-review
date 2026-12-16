@@ -27,6 +27,7 @@ async function setup({failImport = false, imported = false} = {}) {
       });
     },
     serverTimestamp: () => 'server-time',
+    increment: delta => ({increment: delta}),
     setDoc: async (...args) => stats.writes.push(args),
     arrayUnion: (...ids) => ids
   };
@@ -56,10 +57,27 @@ async function setup({failImport = false, imported = false} = {}) {
   assert.equal(app.values.get('pe:savedSentences'), '["2026-12-01:base:1"]', 'empty cache must preserve saved sentences');
   listener.callback({exists: () => true, metadata: {fromCache: false}, data: () => ({'2026-12-01': 7, savedSentences: ['2026-12-01:base:1']})});
   assert.equal(app.values.get('pe:reviewCount:2026-12-01'), '7');
+  const day = '2026-11-30';
+  const progress = app.window.PE_SYNC;
+  assert.equal(progress.listenCounts[day], undefined, 'older progress has no listen count');
+  listener.callback({exists: () => true, metadata: {fromCache: false}, data: () => ({
+    '2026-12-01': 7, savedSentences: ['2026-12-01:base:1'], listenCounts: {[day]: 2}
+  })});
+  assert.equal(progress.listenCounts[day], 2);
+  await progress.recordListen(day, 1);
+  await progress.recordListen(day, -1);
+  for (const [index, delta] of [1, -1].entries()) {
+    const [path, data, options] = app.stats.writes.slice(-2)[index];
+    assert.equal(path, 'users/user-1/data/reviews');
+    assert.equal(JSON.stringify(data), JSON.stringify({listenCounts: {[day]: {increment: delta}}}));
+    assert.equal(options.merge, true);
+  }
   await app.login('user-1');
   assert.equal(app.stats.transactions, 1, 'completed migration skips server check');
   await app.login('user-2');
   assert.equal(app.stats.transactions, 2, 'other account has its own completion marker');
+  assert.equal(progress.listenCounts[day], undefined, 'previous account counts are cleared');
+  await assert.rejects(() => progress.recordListen(day, 1), /학습 기록/);
 
   const previous = await setup({imported: true});
   await previous.login('user-1');

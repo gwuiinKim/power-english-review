@@ -7,7 +7,7 @@
   <meta name="description" content="Power English를 빠르게 예습하고 복습하는 학습 사이트입니다.">
   <title>Power English Review</title>
   <link rel="icon" href="favicon.svg?v=20261214-25" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=20261216-76">
+  <link rel="stylesheet" href="style.css?v=20261216-79">
 </head>
 <body>
   <div class="app-shell">
@@ -20,16 +20,18 @@
       <div id="syncPanel" class="sync-panel" hidden></div>
 
       <section class="intro">
-        <div><p class="eyebrow">YOUR DAILY ENGLISH ROUTINE</p><h1>Power English<br><i>내용을 빠르게</i><br>복습해보아요.</h1><p class="intro-copy">내일 예습부터 오늘·과거 복습까지, 하루 다섯 표현을 가볍게.</p></div>
+        <div><p class="eyebrow">YOUR DAILY ENGLISH ROUTINE</p><h1>Power English<br><i>내용을 빠르게</i><br>복습해보아요.</h1><p class="intro-copy">내일 예습부터 오늘 복습과 지난 수업까지, 하루 다섯 표현을 가볍게.</p></div>
       </section>
 
       <nav class="tabs" aria-label="학습 모드">
         <button class="tab active" data-tab="review" aria-selected="true">오늘 복습</button>
         <button class="tab" data-tab="preview" aria-selected="false">내일 예습</button>
-        <button class="tab" data-tab="history" aria-selected="false">과거 복습</button>
+        <button class="tab" data-tab="history" aria-selected="false">지난 수업</button>
       </nav>
 
-      <section id="home" class="panel"></section>
+      <aside id="listenReturn" class="listen-return" aria-label="최근 연 방송" hidden></aside>
+      <div id="listenFeedback" class="listen-feedback" role="status" hidden></div>
+      <section id="home" class="panel"><p class="hint">학습 화면을 준비하고 있어요.</p></section>
       <section id="game" class="panel hidden" aria-live="polite"></section>
     </main>
 
@@ -39,7 +41,16 @@
   <script>window.POWER_ENGLISH_LESSONS = Object.fromEntries(Object.entries(window.POWER_ENGLISH_CATALOG).map(([date, info]) => [date, {...info}])); window.PE_LESSONS_STATUS = "loading";</script>
   <script src="firebase-config.js?v=20261214-26"></script>
   <script src="ebs-episodes.js?v=1797319371"></script>
-  <script src="script.js?v=20261216-78"></script>
-  <script type="module" src="firebase-sync.js?v=20261216-78"></script>
+  <script src="script.js?v=20261216-79"></script>
+  <script type="module" src="firebase-sync.js?v=20261216-79"></script>
+  <script>
+    setTimeout(() => {
+      if (window.PE_LESSONS_STATUS !== 'loading') return;
+      const notice = document.createElement('p');
+      notice.className = 'hint';
+      notice.textContent = '학습 화면이 열리지 않으면 날짜 옆 새로고침 버튼을 눌러 주세요.';
+      document.getElementById('home').append(notice);
+    }, 10000);
+  </script>
 </body>
 </html>

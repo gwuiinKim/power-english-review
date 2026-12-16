@@ -158,6 +158,8 @@ async function initializeSync() {
     user: null,
     ready: false,
     savedSentences: [],
+    listenCounts: {},
+    reviewCounts: {},
     async loadLesson(date) {
       if (!window.POWER_ENGLISH_CATALOG[date]) throw new Error('교재를 불러올 수 없어요.');
       const isGuest = !sync.user;
@@ -200,6 +202,12 @@ async function initializeSync() {
         }
         transaction.update(ref, new firestoreApi.FieldPath('episodes', date), id);
       });
+    },
+    async recordListen(date, delta) {
+      if (!sync.user || !sync.ready) throw new Error('학습 기록을 불러오는 중이에요.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || ![1, -1].includes(delta)) throw new Error('올바른 청취 기록이 아니에요.');
+      const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
+      await firestoreApi.setDoc(progress, {listenCounts: {[date]: firestoreApi.increment(delta)}}, {merge: true});
     },
     async setSaved(id, saved) {
       if (!sync.user) throw new Error('로그인이 필요해요.');
@@ -269,9 +277,11 @@ async function initializeSync() {
     if (stopListening) { stopListening(); stopListening = null; }
     sync.user = user;
     sync.ready = false;
+    sync.listenCounts = {};
+    sync.reviewCounts = {};
     if (!user) {
       setLessonStatus('ready');
-      showPanel('과거 복습과 학습 기록 저장을 사용하려면 로그인하세요.', 'Google로 로그인', signIn);
+      showPanel('지난 수업과 학습 기록을 사용하려면 로그인하세요.', 'Google로 로그인', signIn);
       return;
     }
     setLessonStatus('ready');
@@ -292,6 +302,9 @@ async function initializeSync() {
         // server instead of clearing saved sentences from an initial cache miss.
         if (!snapshot.exists() && snapshot.metadata.fromCache) return;
         const counts = snapshot.data() || {};
+        sync.listenCounts = counts.listenCounts || {};
+        sync.reviewCounts = counts;
+        sync.ready = true;
         sync.savedSentences = Array.isArray(counts.savedSentences) ? counts.savedSentences : [];
         setLocalSavedSentences(sync.savedSentences, user.uid);
         Object.entries(counts).forEach(([date, count]) => {
@@ -299,8 +312,7 @@ async function initializeSync() {
             if (localCount(date) !== count) setLocalCount(date, count);
           }
         });
-        sync.ready = true;
-        showPanel(snapshot.metadata.fromCache ? '저장된 복습 기록 사용 중 · 연결되면 자동 동기화' : '복습 횟수·저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
+        showPanel(snapshot.metadata.fromCache ? '저장된 복습 기록 사용 중 · 연결되면 자동 동기화' : '청취·복습 기록과 저장한 문장 동기화됨', '연결 해제', () => authApi.signOut(auth));
       }, () => showPanel('복습 횟수를 불러오지 못했어요. 새로고침해 주세요.'));
     } catch (_) {
       showPanel('기존 복습 횟수를 옮기지 못했어요. 새로고침해 주세요.');
