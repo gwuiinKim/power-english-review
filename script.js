@@ -266,10 +266,11 @@
     listenReturn.innerHTML = `<div><strong>최근 연 방송 · ${escape(formatDate(date))}</strong><p>${escape(lessons[date].topicKo || lessons[date].topic)}</p></div>${listenControl(date)}<button type="button" class="text-button" data-dismiss-listen aria-label="최근 연 방송 안내 닫기">닫기</button>`;
   }
   function showListenFeedback(message, undo) {
-    clearTimeout(feedbackTimer);
-    const closeDelay = 5;
-    listenFeedback.textContent = undo ? `${message} ${closeDelay}초 후 닫혀요.` : message;
+    clearInterval(feedbackTimer);
     listenFeedback.hidden = false;
+    const text = document.createElement('span');
+    text.textContent = message;
+    listenFeedback.replaceChildren(text);
     if (undo) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -278,9 +279,23 @@
       button.addEventListener('click', undo);
       listenFeedback.append(button);
     }
-    if (!listenWrite) {
-      feedbackTimer = setTimeout(() => { listenFeedback.hidden = true; }, closeDelay * 1000);
-    }
+    if (listenWrite) return;
+
+    const countdown = document.createElement('small');
+    countdown.setAttribute('aria-hidden', 'true');
+    text.append(' ', countdown);
+    const seconds = 5;
+    const deadline = performance.now() + seconds * 1000;
+    countdown.textContent = `${seconds}초 후 닫혀요.`;
+    feedbackTimer = setInterval(() => {
+      const remaining = Math.ceil((deadline - performance.now()) / 1000);
+      if (remaining > 0) {
+        countdown.textContent = `${remaining}초 후 닫혀요.`;
+        return;
+      }
+      clearInterval(feedbackTimer);
+      listenFeedback.hidden = true;
+    }, 1000);
   }
   async function recordListen(date, delta, uid) {
     const sync = window.PE_SYNC;
