@@ -267,7 +267,8 @@
   }
   function showListenFeedback(message, undo) {
     clearTimeout(feedbackTimer);
-    listenFeedback.textContent = message;
+    const closeDelay = 5;
+    listenFeedback.textContent = undo ? `${message} ${closeDelay}초 후 닫혀요.` : message;
     listenFeedback.hidden = false;
     if (undo) {
       const button = document.createElement('button');
@@ -277,7 +278,9 @@
       button.addEventListener('click', undo);
       listenFeedback.append(button);
     }
-    if (undo || !listenWrite) feedbackTimer = setTimeout(() => { listenFeedback.hidden = true; }, 12000);
+    if (!listenWrite) {
+      feedbackTimer = setTimeout(() => { listenFeedback.hidden = true; }, closeDelay * 1000);
+    }
   }
   async function recordListen(date, delta, uid) {
     const sync = window.PE_SYNC;
