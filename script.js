@@ -469,7 +469,7 @@
         </div>
         <div class="history-review-card">
           <div>
-            <h3>들은 수업 복습</h3><span class="history-range">전체 기간</span>
+            <h3>들은 수업 복습</h3><span class="history-range">전체 기간${recordsReady ? ` · ${listened.length}개` : ''}</span>
             <p>${recordsReady && !listened.length ? '듣고 나서 복습할 수업이 없어요.' : '방송을 듣고 아직 복습하지 않은 수업을 골라요.'}</p>
           </div>
           <button class="btn" type="button" id="listenedReview" ${recordsReady && listened.length ? '' : 'disabled'}>복습 시작 <span aria-hidden="true">→</span></button>
