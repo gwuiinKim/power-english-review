@@ -1,5 +1,265 @@
 // Public index: dates, titles, and content versions only.
 window.POWER_ENGLISH_CATALOG = {
+  "2026-05-01": {
+    "topic": "Starting an AI Side Hustle: I’ll Be Getting in on the Ground Floor",
+    "topicKo": "AI 부업 시작하기: 초기 단계에 합류할 거야",
+    "version": "70a824046665bca7"
+  },
+  "2026-05-02": {
+    "topic": "Middle Age May Be the Loneliest Time for Americans",
+    "topicKo": "중년은 미국인들에게 가장 외로운 시기일 수 있다",
+    "version": "2c65747f46e8a6f3"
+  },
+  "2026-05-04": {
+    "topic": "Making Special Requests: Could I Make a Substitution?",
+    "topicKo": "특별 요청 하기: 메뉴 구성을 변경할 수 있을까요?",
+    "version": "0858dee7c6a58876"
+  },
+  "2026-05-05": {
+    "topic": "Should We Choose Budget or Luxury?: Weighing the Options",
+    "topicKo": "가성비를 택할 것인가, 호사를 누릴 것인가?: 선택지 저울질하기",
+    "version": "16602e0a5e7b1d07"
+  },
+  "2026-05-06": {
+    "topic": "My First Pet: I’ve Never Had a Pet, So I’m Nervous",
+    "topicKo": "나의 첫 반려동물: 반려동물을 키워 본 적이 없어서 긴장돼",
+    "version": "f19573cd3dea6b88"
+  },
+  "2026-05-07": {
+    "topic": "My Morning Routine: Your Energy Is Highest Early in the Day",
+    "topicKo": "나의 아침 루틴: 네 에너지는 이른 아침에 가장 높아",
+    "version": "c04c586f1da05660"
+  },
+  "2026-05-08": {
+    "topic": "Starting an AI Side Hustle: Part of Me Wants to Bet on Myself",
+    "topicKo": "AI 부업 시작하기: 마음 한편에서는 날 믿고 승부수를 던지고 싶어",
+    "version": "e4480a58f826a319"
+  },
+  "2026-05-09": {
+    "topic": "The Science Behind Time Blindness",
+    "topicKo": "시간 인지 불능 이면의 과학",
+    "version": "b4fe53880330f16c"
+  },
+  "2026-05-11": {
+    "topic": "Making Special Requests: Could You Put It in a Doggy Bag?",
+    "topicKo": "특별 요청 하기: 남은 음식을 싸 주실 수 있나요?",
+    "version": "0c29b3c03900b149"
+  },
+  "2026-05-12": {
+    "topic": "Should We Choose Budget or Luxury?: Let’s Do the Math",
+    "topicKo": "가성비를 택할 것인가, 호사를 누릴 것인가?: 계산을 해 보자",
+    "version": "693cfeae689f2f66"
+  },
+  "2026-05-13": {
+    "topic": "My First Pet: I’m Leaning Toward Something Low-Maintenance",
+    "topicKo": "나의 첫 반려동물: 관리하기 쉬운 동물 쪽으로 마음이 기울고 있어",
+    "version": "a06b35de4e8a4354"
+  },
+  "2026-05-14": {
+    "topic": "My Morning Routine: I Can Barely Drag Myself out of Bed",
+    "topicKo": "나의 아침 루틴: 침대에서 몸을 간신히 일으켜",
+    "version": "5405175352e89869"
+  },
+  "2026-05-15": {
+    "topic": "Starting an AI Side Hustle: I’m Trying to Put Theory into Practice",
+    "topicKo": "AI 부업 시작하기: 이론을 실천에 옮기려고 노력 중이야",
+    "version": "c48c5dc7d300502e"
+  },
+  "2026-05-16": {
+    "topic": "Can Dancing Help Protect the Brain?",
+    "topicKo": "춤을 추면 뇌를 보호하는 데 도움이 될까?",
+    "version": "ecd817e68faefc3f"
+  },
+  "2026-05-18": {
+    "topic": "Making Special Requests: I May Need to Send It Back",
+    "topicKo": "특별 요청 하기: 다시 돌려보내야 할 수도 있어요",
+    "version": "931dcadbe1444eea"
+  },
+  "2026-05-19": {
+    "topic": "Should We Choose Budget or Luxury?: Venice Deserves Time",
+    "topicKo": "가성비를 택할 것인가, 호사를 누릴 것인가?: 베니스는 시간을 들일 만한 곳이야",
+    "version": "f488c2fdd6be2c84"
+  },
+  "2026-05-20": {
+    "topic": "My First Pet: Animals Need Interaction",
+    "topicKo": "나의 첫 반려동물: 동물들에게는 교감이 필요해",
+    "version": "63df5260b712dc12"
+  },
+  "2026-05-21": {
+    "topic": "My Morning Routine: I Carved Out Time Every Morning for My Priorities",
+    "topicKo": "나의 아침 루틴: 우선순위로 둔 일에 매일 아침 시간을 할애했어",
+    "version": "406f18b412f67e4b"
+  },
+  "2026-05-22": {
+    "topic": "Starting an AI Side Hustle: It’s Beginning to Gain Momentum",
+    "topicKo": "AI 부업 시작하기: 탄력이 붙기 시작했어",
+    "version": "3cb516edf45a49f9"
+  },
+  "2026-05-23": {
+    "topic": "The Hidden Value of “Glue Employees”",
+    "topicKo": "‘글루 임플로이’의 숨겨진 가치",
+    "version": "4ad3b750e7f9ba10"
+  },
+  "2026-05-25": {
+    "topic": "Making Special Requests: I Think I’ll Go with the Special",
+    "topicKo": "특별 요청 하기: 오늘의 추천 요리로 할게요",
+    "version": "b294afa4f3532fdb"
+  },
+  "2026-05-26": {
+    "topic": "Should We Choose Budget or Luxury?: We Can Still Splurge on a Few Dinners",
+    "topicKo": "가성비를 택할 것인가, 호사를 누릴 것인가?: 그래도 우린 저녁 식사 한두 번 정도는 사치를 부려도 돼",
+    "version": "1edca35c1956efd8"
+  },
+  "2026-05-27": {
+    "topic": "My First Pet: I’ve Already Grown Attached to Them",
+    "topicKo": "나의 첫 반려동물: 이미 정이 들었어",
+    "version": "bbcad49097db91d3"
+  },
+  "2026-05-28": {
+    "topic": "My Morning Routine: I Finally Make Time for What Matters",
+    "topicKo": "나의 아침 루틴: 마침내 중요한 일들을 할 시간을 내고 있어",
+    "version": "19c8ac97fc1af736"
+  },
+  "2026-05-29": {
+    "topic": "Starting an AI Side Hustle: It’s Starting to Make Waves",
+    "topicKo": "AI 부업 시작하기: 파장이 일기 시작했어",
+    "version": "9fa5ae2c89795c0d"
+  },
+  "2026-05-30": {
+    "topic": "Falling Wine Sales Reflect a Societal Shift",
+    "topicKo": "와인 판매 감소가 사회적 변화를 반영한다",
+    "version": "d36c4aa64c9da150"
+  },
+  "2026-06-01": {
+    "topic": "Street Food in Europe: Currywurst in Berlin",
+    "topicKo": "유럽의 길거리 음식: 베를린의 커리부어스트",
+    "version": "a380e9e55c2a692d"
+  },
+  "2026-06-02": {
+    "topic": "Our Flight Is Delayed: I’m Starting to Worry",
+    "topicKo": "우리 비행기가 지연됐어: 걱정되기 시작해",
+    "version": "13ef05ba6f979763"
+  },
+  "2026-06-03": {
+    "topic": "Moving into a New Apartment: I Need to Read the Fine Print",
+    "topicKo": "새 아파트로 이사하기: 세부 조항을 읽어 봐야 해",
+    "version": "0e439eb763f1cfe3"
+  },
+  "2026-06-04": {
+    "topic": "Making Time for Self-Care: You’ll See the Benefits Quickly",
+    "topicKo": "자기 돌봄을 위한 시간 내기: 곧 효과를 보게 될 거야",
+    "version": "40b8cf2dc07bdb5b"
+  },
+  "2026-06-05": {
+    "topic": "Adapting to New Tech: Every Challenge Teaches Us Something New",
+    "topicKo": "새로운 기술에 적응하기: 모든 도전은 우리에게 새로운 걸 가르쳐 줘",
+    "version": "f0eeef1b958f1fd6"
+  },
+  "2026-06-06": {
+    "topic": "Stress Is on the Rise Around the World",
+    "topicKo": "전 세계적으로 증가하고 있는 스트레스",
+    "version": "c07c30c398f67851"
+  },
+  "2026-06-08": {
+    "topic": "Street Food in Europe: Arancini in Rome",
+    "topicKo": "유럽의 길거리 음식: 로마의 아란치니",
+    "version": "a090f1cfdb4a3bcb"
+  },
+  "2026-06-09": {
+    "topic": "Our Flight Is Delayed: Let’s Keep Checking the Board",
+    "topicKo": "우리 비행기가 지연됐어: 전광판을 계속 확인하자",
+    "version": "b9ff05075f0dabc6"
+  },
+  "2026-06-10": {
+    "topic": "Moving into a New Apartment: Everything Is Falling into Place",
+    "topicKo": "새 아파트로 이사하기: 모든 게 착착 진행되고 있어",
+    "version": "e1d2a1a978aa5880"
+  },
+  "2026-06-11": {
+    "topic": "Making Time for Self-Care: Even 15 Minutes Can Help",
+    "topicKo": "자기 돌봄을 위한 시간 내기: 15분이라도 도움이 될 수 있어",
+    "version": "891167bca4e71066"
+  },
+  "2026-06-12": {
+    "topic": "Adapting to New Tech: I Hope We Can Iron Out the Kinks",
+    "topicKo": "새로운 기술에 적응하기: 우리가 문제점들을 해결할 수 있기를 바라",
+    "version": "c6ae78840787bfa9"
+  },
+  "2026-06-13": {
+    "topic": "Why Music from Our Youth Makes Us Happy",
+    "topicKo": "어린 시절의 음악이 우리를 행복하게 만드는 이유",
+    "version": "8b75e4acb56555e5"
+  },
+  "2026-06-15": {
+    "topic": "Street Food in Europe: Waffles in Brussels",
+    "topicKo": "유럽의 길거리 음식: 브뤼셀의 와플",
+    "version": "b15c42d00c7764b2"
+  },
+  "2026-06-16": {
+    "topic": "Our Flight Is Delayed: We’ll Have to Think on Our Feet",
+    "topicKo": "우리 비행기가 지연됐어: 우린 순발력 있게 대처해야 해",
+    "version": "60d344e73bcd4325"
+  },
+  "2026-06-17": {
+    "topic": "Moving into a New Apartment: Get This Show on the Road",
+    "topicKo": "새 아파트로 이사하기: 본격적으로 시작해 보자",
+    "version": "743f943d5363f6ef"
+  },
+  "2026-06-18": {
+    "topic": "Making Time for Self-Care: It Helps to Take It Slow",
+    "topicKo": "자기 돌봄을 위한 시간 내기: 천천히 하는 게 도움이 돼",
+    "version": "008bed1712492df9"
+  },
+  "2026-06-19": {
+    "topic": "Adapting to New Tech: I’m Seeing Improvement",
+    "topicKo": "새로운 기술에 적응하기: 개선되는 게 보여",
+    "version": "99136d1678ba040a"
+  },
+  "2026-06-20": {
+    "topic": "Dealing with Difficult People Makes Us Age Faster",
+    "topicKo": "까다로운 사람들을 상대하는 것은 노화를 앞당긴다",
+    "version": "01ba4b132604b8a5"
+  },
+  "2026-06-22": {
+    "topic": "Street Food in Europe: Churros in Madrid",
+    "topicKo": "유럽의 길거리 음식: 마드리드의 추로스",
+    "version": "62eb96268c7fe4a7"
+  },
+  "2026-06-23": {
+    "topic": "Our Flight Is Delayed: We Should Flag Someone Down",
+    "topicKo": "우리 비행기가 지연됐어: 누군가를 불러 세워야겠어",
+    "version": "3e80923cb4769345"
+  },
+  "2026-06-24": {
+    "topic": "Moving into a New Apartment: If We Pull Together, We Can Finish Tonight",
+    "topicKo": "새 아파트로 이사하기: 우리가 힘을 합치면 오늘 밤에 끝낼 수 있어",
+    "version": "370213cbe7d103f1"
+  },
+  "2026-06-25": {
+    "topic": "Making Time for Self-Care: I Feel Less Stressed Already",
+    "topicKo": "자기 관리를 위한 시간 내기: 벌써 스트레스를 덜 받는 기분이야",
+    "version": "e90dcbb2c5ba1a65"
+  },
+  "2026-06-26": {
+    "topic": "Adapting to New Tech: Keep Your Eye on the Ball",
+    "topicKo": "새로운 기술에 적응하기: 핵심 사항에 집중해",
+    "version": "f938059c408c8130"
+  },
+  "2026-06-27": {
+    "topic": "Don’t Stay in Bed After the Alarm Goes Off!",
+    "topicKo": "알람이 울린 뒤에 계속 침대에 누워 있지 마세요!",
+    "version": "626ea4c1c51000b7"
+  },
+  "2026-06-29": {
+    "topic": "Street Food in Europe: Gyros in Athens",
+    "topicKo": "유럽의 길거리 음식: 아테네의 기로스",
+    "version": "c1ea72849846a139"
+  },
+  "2026-06-30": {
+    "topic": "Our Flight Is Delayed: Let’s Make a Run for It",
+    "topicKo": "우리 비행기가 지연됐어: 얼른 뛰어가자",
+    "version": "49daf38bded44bfa"
+  },
   "2026-07-01": {
     "topic": "When the AC Gives Up: Part 1",
     "topicKo": "에어컨이 고장 났을 때: 1부",
