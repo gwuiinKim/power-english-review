@@ -587,7 +587,9 @@
     const lesson = lessons[date];
     saveHistoryView(date, pool);
     clearTimers();
-    state = {mode: 'randomSelection', origin: 'history', date};
+    const selection = {mode: 'randomSelection', origin: 'history', date};
+    state = selection;
+    const ready = Array.isArray(lesson.items) && Array.isArray(lesson.practiceItems);
     document.body.classList.add('is-playing');
     home.classList.add('hidden');
     game.classList.remove('hidden');
@@ -600,11 +602,44 @@
         <p class="kicker">${escape(formatDate(date))}</p>
         <h3>${escape(lesson.topic)}</h3><p>${escape(lesson.topicKo)}</p>
         <p class="hint" data-listen-progress="${date}">${progressLabel(date)}</p>${episodeAction(date)}
-        <button class="btn solo-action" type="button" data-random-start="${date}">${lessonStartLabel(date)}</button>
+        <div class="random-lesson-actions" aria-busy="${!ready}">
+          <button class="btn solo-action" type="button" data-random-start="${date}" ${ready ? '' : 'disabled'}>${lessonStartLabel(date)}</button>
+          <button class="btn alt solo-action" type="button" id="randomSkim" ${ready ? '' : 'disabled'}>이날의 표현 빠르게 훑어보기 · 각 5초</button>
+        </div>
+        <p class="random-load-status ${ready ? 'hidden' : ''}" id="randomLoadStatus" role="status">${ready ? '' : '수업 자료를 준비하고 있어요.'}</p>
+        <button class="text-button hidden" type="button" id="randomLoadRetry">다시 불러오기</button>
       </article></div>
       ${scopeDates.some(candidate => candidate !== date) ? '<button class="btn alt solo-action" id="randomRedraw">다시 뽑기</button>' : ''}
     </div>`;
-    game.querySelector('[data-random-start]').addEventListener('click', () => start('reviewJourney', date, pool));
+    const startButton = game.querySelector('[data-random-start]');
+    const skimButton = document.getElementById('randomSkim');
+    startButton.addEventListener('click', () => start('reviewJourney', date, pool));
+    skimButton.addEventListener('click', () => start('skim', date, pool));
+    if (!ready) {
+      const actions = game.querySelector('.random-lesson-actions');
+      const status = document.getElementById('randomLoadStatus');
+      const retry = document.getElementById('randomLoadRetry');
+      async function prepareLesson() {
+        retry.classList.add('hidden');
+        actions.setAttribute('aria-busy', 'true');
+        status.textContent = '수업 자료를 준비하고 있어요.';
+        try {
+          await window.PE_SYNC.loadLesson(date);
+          if (state !== selection) return;
+          startButton.disabled = false;
+          skimButton.disabled = false;
+          status.classList.add('hidden');
+        } catch (_) {
+          if (state !== selection) return;
+          status.textContent = '수업 자료를 불러오지 못했어요.';
+          retry.classList.remove('hidden');
+        } finally {
+          if (state === selection) actions.setAttribute('aria-busy', 'false');
+        }
+      }
+      retry.addEventListener('click', prepareLesson);
+      prepareLesson();
+    }
     document.getElementById('randomRedraw')?.addEventListener('click', () => drawRandomLesson(pool, date));
     document.getElementById('randomBack').addEventListener('click', () => {
       showHistoryList();
