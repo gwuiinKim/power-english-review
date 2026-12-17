@@ -1,0 +1,65 @@
+name: Verify persistent study navigation
+on:
+  push:
+    branches: [codex/verify-study-nav-20261217]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the past lesson and reading screens
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/study-nav-http.log 2>&1 &
+          "$RUNNER_TEMP/browser/bin/python" - <<'PY'
+          from playwright.sync_api import expect, sync_playwright
+
+          fixture = """window.PE_SYNC = {
+            user: {uid: 'test-account'}, ready: true, listenCounts: {}, reviewCounts: {}, savedSentences: [],
+            async loadLesson(date) {
+              const turn = 'A\\nThis is a sample English sentence for testing the reading screen.';
+              Object.assign(window.POWER_ENGLISH_LESSONS[date], {
+                items: [], practiceItems: [], dialogEn: Array(30).fill(turn).join('\\n\\n'), dialogKo: ''
+              });
+              return window.POWER_ENGLISH_LESSONS[date];
+            }
+          };
+          window.PE_LESSONS_STATUS = 'ready';
+          window.dispatchEvent(new Event('pe-lessons-updated'));"""
+
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              for width, height in [(360, 720), (1280, 768)]:
+                  page = browser.new_page(viewport={'width': width, 'height': height}, timezone_id='Asia/Seoul')
+                  page.route('**/firebase-sync.js?*', lambda route: route.fulfill(content_type='text/javascript', body=fixture))
+                  page.goto('http://127.0.0.1:8000/', wait_until='domcontentloaded')
+                  nav = page.get_by_role('navigation', name='학습 모드')
+                  history = nav.get_by_role('button', name='지난 수업')
+                  review = nav.get_by_role('button', name='오늘 복습')
+                  preview = nav.get_by_role('button', name='내일 예습')
+                  history.click()
+                  page.locator('.history-lesson-row').first.click()
+                  expect(page.locator('.history-lesson-page')).to_be_visible()
+                  expect(history).to_have_attribute('aria-pressed', 'true')
+                  for button in (history, review, preview):
+                      expect(button).to_be_in_viewport()
+                  page.get_by_role('button', name='대화문 보기', exact=True).click()
+                  timer = page.locator('.reading-sticky')
+                  expect(timer).to_be_visible()
+                  page.evaluate('window.scrollTo(0, 400)')
+                  page.wait_for_function("Math.abs(document.querySelector('nav.tabs').getBoundingClientRect().top) < 1")
+                  nav_bounds, timer_bounds = nav.bounding_box(), timer.bounding_box()
+                  assert abs(timer_bounds['y'] - nav_bounds['height']) < 1, (nav_bounds, timer_bounds)
+                  preview.click()
+                  expect(preview).to_have_attribute('aria-pressed', 'true')
+                  expect(page.locator('#game')).to_be_hidden()
+                  review.click()
+                  expect(review).to_have_attribute('aria-pressed', 'true')
+                  page.close()
+                  print(f'{width}px: past lesson tabs, sticky timer and tab switching passed')
+          PY
