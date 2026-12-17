@@ -38,5 +38,18 @@ class BackfillTests(unittest.TestCase):
     def test_missing_catalog_date_does_not_write(self):
         self.run_scan(missing=True)
 
+    def test_required_date_must_appear_in_fresh_ebs_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            out = root / 'ebs-episodes.js'
+            original = 'window.POWER_ENGLISH_EBS_EPISODES = {"2026-12-17": "171"};'
+            out.write_text(original)
+            page = ''.join(f'<input id="{key}" value="191">' for key in ['prodId', 'courseId', 'stepId', 'lectId'])
+            rows = '<tr><td>2026.12.10</td><td><a href="?lectId=101">Episode</a></td></tr>'
+            with patch.object(ebs, 'ROOT', root), patch.object(ebs, 'OUT', out), patch.object(ebs.subprocess, 'check_output', side_effect=[page, rows]), patch('sys.argv', ['update', '--require-date', '2026-12-17']):
+                with self.assertRaisesRegex(ValueError, 'required episode for 2026-12-17'):
+                    ebs.main()
+            self.assertEqual(out.read_text(), original)
+
 if __name__ == '__main__':
     unittest.main()

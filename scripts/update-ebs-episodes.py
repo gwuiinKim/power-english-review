@@ -42,9 +42,10 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--current-week', action='store_true', help='scan through Monday of the current Seoul week')
     mode.add_argument('--month', type=lambda value: datetime.datetime.strptime(value, '%Y-%m').strftime('%Y-%m'), help='backfill the entire YYYY-MM month, ignoring existing episode overlap')
+    parser.add_argument('--require-date', type=datetime.date.fromisoformat, help='require a fresh EBS result for this Seoul broadcast date')
     args = parser.parse_args()
     with tempfile.NamedTemporaryFile() as cookie:
-        common = ['curl', '--fail', '--silent', '--show-error', '--retry', '3', '--max-time', '30', '-b', cookie.name, '-c', cookie.name, '-A', 'Mozilla/5.0', '-H', 'Referer: ' + PAGE, '-H', 'X-Requested-With: XMLHttpRequest']
+        common = ['curl', '--fail', '--silent', '--show-error', '--retry', '2', '--retry-max-time', '35', '--connect-timeout', '8', '--max-time', '20', '-b', cookie.name, '-c', cookie.name, '-A', 'Mozilla/5.0', '-H', 'Referer: ' + PAGE, '-H', 'X-Requested-With: XMLHttpRequest']
         page = subprocess.check_output(common + [PAGE], text=True)
         def field(name):
             match = re.search(r'id="' + name + r'"\s+value="([^"]*)"', page)
@@ -59,6 +60,8 @@ def main():
         cutoff = args.month + '-01' if args.month else '2026-09-01'
         today = datetime.datetime.now(ZoneInfo('Asia/Seoul')).date()
         monday = (today - datetime.timedelta(days=today.weekday())).isoformat()
+        if args.require_date and not args.month:
+            cutoff = (args.require_date - datetime.timedelta(days=7)).isoformat()
         for number in range(1, 200):
             data = {**ids, 'pageNum': number, 'orderby': 'NEW', 'pdfOnly': '', 'situ': '', 'startDate': '', 'endDate': '', 'date': '', 'pageSize': 10, 'subMenuId': '', 'prodChrgClsNm': '유료'}
             body = subprocess.check_output(common + ['--data', urllib.parse.urlencode(data), BASE + '/auschool/replayAjax'], text=True)
@@ -78,6 +81,8 @@ def main():
                 complete = min(page_rows) <= cutoff
             elif args.current_week:
                 complete = min(page_rows) <= monday
+            elif args.require_date:
+                complete = min(page_rows) <= cutoff
             else:
                 complete = (previous and any(date in previous for date in page_rows)) or min(page_rows) <= cutoff
             if complete:
@@ -96,6 +101,8 @@ def main():
             raise ValueError('Too few episodes; refusing to overwrite')
         if not found:
             raise ValueError('No EBS episodes found in the requested date range')
+        if args.require_date and args.require_date.isoformat() not in found:
+            raise ValueError(f'EBS did not return the required episode for {args.require_date}')
         result = dict(sorted({**previous, **found}.items()))
         if result != previous:
             OUT.write_text('// EBS 방송 날짜별 회차 ID. scripts/update-ebs-episodes.py로 갱신합니다.\nwindow.POWER_ENGLISH_EBS_EPISODES = ' + json.dumps(result, ensure_ascii=False, indent=2) + ';\n')

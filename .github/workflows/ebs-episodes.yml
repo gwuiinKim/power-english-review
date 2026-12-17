@@ -1,12 +1,20 @@
 name: Update EBS episode links in Firestore
 on:
   schedule:
-    # 한국 시간 월~토 08:15, 08:45, 09:45, 17:00; 토요일 20:00 주간 점검
-    - cron: '15 23 * * 0-5'
-    - cron: '45 23 * * 0-5'
-    - cron: '45 0 * * 1-6'
-    - cron: '0 8 * * 1-6'
-    - cron: '0 11 * * 6'
+    - cron: '15,45 8 * * 1-6'
+      timezone: Asia/Seoul
+    - cron: '45 9 * * 1-6'
+      timezone: Asia/Seoul
+    - cron: '7 17 * * 1-6'
+      timezone: Asia/Seoul
+    - cron: '13 20 * * 6'
+      timezone: Asia/Seoul
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ebs-episodes.yml'
+      - 'scripts/update-ebs-episodes.py'
+      - 'scripts/publish-ebs-firestore.py'
   workflow_dispatch:
     inputs:
       month:
@@ -17,18 +25,44 @@ on:
         description: '현재 주의 회차를 다시 점검'
         type: boolean
         default: false
-permissions:
-  contents: read
-  id-token: write
+      verify_site:
+        description: '공개 사이트에서 오늘 방송 링크까지 확인'
+        type: boolean
+        default: false
 concurrency:
   group: update-ebs-firestore
   cancel-in-progress: false
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      date: ${{ steps.target.outputs.date }}
+      episode_id: ${{ steps.verify.outputs.episode_id }}
     steps:
+      - name: Set Seoul broadcast date
+        id: target
+        env:
+          TZ: Asia/Seoul
+          TRIGGER: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          SCAN_MONTH: ${{ inputs.month }}
+        run: |
+          read -r date weekday hour < <(date '+%F %u %H')
+          echo "Started $(date '+%F %T %Z (%z)'); trigger=$TRIGGER; schedule=${CRON:-none}"
+          if [ "$TRIGGER" = schedule ] && { [ "$weekday" = 7 ] || [ "$hour" -lt 8 ]; }; then
+            echo "::notice::Skipped a delayed schedule outside Seoul broadcast hours"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$SCAN_MONTH" ] && [ "$weekday" != 7 ]; then
+            echo "date=$date" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.target.outputs.skip != 'true'
       - name: Authenticate with Google Cloud
+        if: steps.target.outputs.skip != 'true'
         id: auth
         uses: google-github-actions/auth@v2
         with:
@@ -36,22 +70,77 @@ jobs:
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           token_format: access_token
       - name: Load previously published episode IDs
+        if: steps.target.outputs.skip != 'true'
         env:
           FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python3 scripts/publish-ebs-firestore.py --prepare
-      - name: Read current public EBS list
+      - name: Read current public EBS list with retries
+        if: steps.target.outputs.skip != 'true'
         env:
           SCAN_MONTH: ${{ inputs.month }}
-          WEEKLY_SCAN: ${{ github.event.schedule == '0 11 * * 6' || inputs.weekly }}
+          WEEKLY_SCAN: ${{ github.event.schedule == '13 20 * * 6' || inputs.weekly }}
+          BROADCAST_DATE: ${{ steps.target.outputs.date }}
         run: |
+          args=()
           if [ -n "$SCAN_MONTH" ]; then
-            python3 scripts/update-ebs-episodes.py --month "$SCAN_MONTH"
+            args+=(--month "$SCAN_MONTH")
           elif [ "$WEEKLY_SCAN" = 'true' ]; then
-            python3 scripts/update-ebs-episodes.py --current-week
-          else
-            python3 scripts/update-ebs-episodes.py
+            args+=(--current-week)
           fi
+          if [ -n "$BROADCAST_DATE" ]; then
+            args+=(--require-date "$BROADCAST_DATE")
+          fi
+          for delay in 20 60 120 0; do
+            if python3 scripts/update-ebs-episodes.py "${args[@]}"; then
+              exit 0
+            fi
+            if [ "$delay" = 0 ]; then
+              echo "::error::EBS episode scan failed after four attempts"
+              exit 1
+            fi
+            echo "::warning::EBS episode scan failed; retrying in $delay seconds"
+            sleep "$delay"
+          done
       - name: Update Firestore
+        if: steps.target.outputs.skip != 'true'
         env:
           FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python3 scripts/publish-ebs-firestore.py
+      - name: Verify today's link by reading Firestore again
+        id: verify
+        if: steps.target.outputs.date != ''
+        env:
+          FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          BROADCAST_DATE: ${{ steps.target.outputs.date }}
+        run: python3 scripts/publish-ebs-firestore.py --verify-date "$BROADCAST_DATE"
+
+  verify-site:
+    needs: update
+    if: needs.update.outputs.episode_id != '' && (github.event_name == 'push' || inputs.verify_site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions: {}
+    steps:
+      - name: Install Chromium for the site check
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ebs-browser"
+          "$RUNNER_TEMP/ebs-browser/bin/python" -m pip install playwright
+          "$RUNNER_TEMP/ebs-browser/bin/python" -m playwright install --with-deps chromium
+      - name: Verify the public site's actual broadcast link
+        env:
+          BROADCAST_DATE: ${{ needs.update.outputs.date }}
+          EBS_EPISODE_ID: ${{ needs.update.outputs.episode_id }}
+        run: |
+          "$RUNNER_TEMP/ebs-browser/bin/python" - <<'PY'
+          import os
+          from playwright.sync_api import expect, sync_playwright
+
+          date = os.environ['BROADCAST_DATE']
+          expected = 'https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&lectId=' + os.environ['EBS_EPISODE_ID']
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page(timezone_id='Asia/Seoul', viewport={'width': 390, 'height': 844})
+              page.goto('https://gwuiinkim.github.io/power-english-review/', wait_until='domcontentloaded')
+              expect(page.locator('#home a.episode-action[data-listen-date="' + date + '"]')).to_have_attribute('href', expected, timeout=45_000)
+              print(f'Verified public site broadcast {date}: {expected}')
+          PY

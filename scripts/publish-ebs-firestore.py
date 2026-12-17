@@ -38,6 +38,16 @@ def main():
         (ROOT / 'ebs-episodes.js').write_text('// Temporary Firestore index for this update.\nwindow.POWER_ENGLISH_EBS_EPISODES = ' + json.dumps(merged, ensure_ascii=False, indent=2) + ';\n')
         print('Prepared', len(merged), 'existing episode IDs')
         return
+    if len(sys.argv) == 3 and sys.argv[1] == '--verify-date':
+        date = sys.argv[2]
+        expected = seed.get(date)
+        if not expected or previous.get(date) != expected:
+            raise ValueError(f'Firestore read-back did not match the episode for {date}')
+        print(f'Verified Firestore episode {date}: {expected}')
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+                print(f'episode_id={expected}', file=output)
+        return
     if sys.argv[1:]:
         raise ValueError('Unsupported argument')
     for attempt in range(5):
