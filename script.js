@@ -378,6 +378,10 @@
     document.querySelectorAll('[data-random-start]').forEach(button => {
       button.textContent = lessonStartLabel(button.dataset.randomStart);
     });
+    const redraw = document.getElementById('randomRedraw');
+    if (redraw && state?.mode === 'randomSelection') {
+      redraw.classList.toggle('hidden', !randomLessonDates(state.randomPool).some(date => date !== state.date));
+    }
     document.querySelectorAll('[data-record-listen]').forEach(button => {
       button.disabled = listenWrite || !window.PE_SYNC?.user || !window.PE_SYNC.ready;
     });
@@ -446,6 +450,18 @@
     if (pool === 'listened') return allDates.filter(date => listenCount(date) > 0 && reviewCount(date) === 0);
     return allDates.filter(date => date.startsWith(historyMonth));
   }
+  function mondayOf(date) {
+    const day = new Date(`${date}T00:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);
+    return day.toISOString().slice(0, 10);
+  }
+  function randomLessonDates(pool, dates = selectedHistoryDates(pool)) {
+    if (pool === 'listened') return dates;
+    const unheard = dates.filter(date => listenCount(date) === 0);
+    if (!unheard.length) return [];
+    const firstWeek = mondayOf(unheard[0]);
+    return unheard.filter(date => mondayOf(date) === firstWeek);
+  }
   function historyMonthLabel(month) {
     return `${Number(month.slice(5))}월`;
   }
@@ -456,7 +472,7 @@
     restoreRandom = null;
     if (state?.origin === 'review') historyMonth = recentHistoryMonths[0];
     const pool = state?.randomPool || 'month';
-    if (!selectedHistoryDates(pool).length) { switchTab('history'); return; }
+    if (!randomLessonDates(pool).some(date => date !== completedDate)) { switchTab('history'); return; }
     activeTab = 'history';
     updateActiveTab();
     writeView(viewStorageKey, activeTab);
@@ -472,6 +488,7 @@
     const dates = selectedHistoryDates();
     const recordsReady = window.PE_SYNC.ready;
     const listened = selectedHistoryDates('listened');
+    const canDrawMonth = recordsReady && randomLessonDates('month', dates).length > 0;
     const monthLabel = historyMonthLabel(historyMonth);
     if (!restoreRandom) saveHistoryView();
     home.innerHTML = `<div class="history-card">
@@ -500,8 +517,8 @@
           </select>` : ''}
         </div>
         <div class="history-review-card history-review-card-month">
-          <h4>${monthLabel} 수업으로 복습</h4>
-          <button class="btn" type="button" id="randomReview" ${dates.length && recordsReady ? '' : 'disabled'}>${monthLabel} 복습 시작 <span aria-hidden="true">→</span></button>
+          <h4>${recordsReady && dates.length && !canDrawMonth ? '이 달의 방송을 모두 들었어요.' : `${monthLabel} 안 들은 수업`}</h4>
+          <button class="btn" type="button" id="randomReview" ${canDrawMonth ? '' : 'disabled'}>${monthLabel} 수업 뽑기 <span aria-hidden="true">→</span></button>
         </div>
         ${dates.length ? `<div class="history-lesson-list">${historyLessonRows(dates)}</div>` : '<div class="empty history-list-empty">이 달에 수업 자료가 없어요.</div>'}
       </section>
@@ -621,20 +638,15 @@
     window.scrollTo(0, 0);
   }
   function drawRandomLesson(pool, previousDate) {
-    const scopeDates = selectedHistoryDates(pool);
-    const alternatives = scopeDates.filter(date => date !== previousDate);
-    const eligible = alternatives.length ? alternatives : scopeDates;
-    if (!eligible.length) return;
-    const fewestReviews = Math.min(...eligible.map(reviewCount));
-    const candidates = eligible.filter(date => reviewCount(date) === fewestReviews);
+    const candidates = randomLessonDates(pool).filter(date => date !== previousDate);
+    if (!candidates.length) return;
     showRandomSelection(candidates[Math.floor(Math.random() * candidates.length)], pool);
   }
   function showRandomSelection(date, pool) {
-    const scopeDates = selectedHistoryDates(pool);
     const lesson = lessons[date];
     saveHistoryView(date, pool);
     clearTimers();
-    const selection = {mode: 'randomSelection', origin: 'history', date};
+    const selection = {mode: 'randomSelection', origin: 'history', date, randomPool: pool};
     state = selection;
     const ready = Array.isArray(lesson.items) && Array.isArray(lesson.practiceItems);
     document.body.classList.add('is-playing');
@@ -656,7 +668,7 @@
         <p class="random-load-status ${ready ? 'hidden' : ''}" id="randomLoadStatus" role="status">${ready ? '' : '수업 자료를 준비하고 있어요.'}</p>
         <button class="text-button hidden" type="button" id="randomLoadRetry">다시 불러오기</button>
       </article></div>
-      ${scopeDates.some(candidate => candidate !== date) ? '<button class="btn alt solo-action" id="randomRedraw">다시 뽑기</button>' : ''}
+      <button class="btn alt solo-action${randomLessonDates(pool).some(candidate => candidate !== date) ? '' : ' hidden'}" id="randomRedraw">다시 뽑기</button>
     </div>`;
     const startButton = game.querySelector('[data-random-start]');
     const skimButton = document.getElementById('randomSkim');
