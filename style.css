@@ -391,3 +391,60 @@
   :root { --study-tabs-height: 50px; }
   .tabs { gap: 0; }
 }
+
+.practice-note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #f8fbf8;
+  border: 1px solid #cbdcd0;
+  border-radius: 12px;
+}
+
+.practice-note summary {
+  display: list-item;
+  padding-block: 4px;
+  color: #254d3f;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.practice-note textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #b8d1c0;
+  border-radius: 9px;
+  background: #fff;
+  color: #173c36;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.practice-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.practice-note-actions [role="status"] {
+  margin-inline-end: auto;
+  color: #455e51;
+  font-size: 13px;
+}
+
+.practice-note-actions .btn {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+
+.practice-note-actions .btn:disabled {
+  opacity: .55;
+  cursor: default;
+}

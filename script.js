@@ -994,6 +994,75 @@
       else advance();
     }, 40);
   }
+  function practiceNoteMarkup(id) {
+    if (!window.PE_SYNC?.user || !id) return '';
+    const value = window.PE_SYNC.sentenceNotes?.[id] || '';
+    return `<details class="practice-note"${value ? ' open' : ''}>
+      <summary>내 메모</summary>
+      <form id="practiceNoteForm">
+        <textarea id="practiceNoteInput" aria-label="이 문장의 메모" rows="3" maxlength="300" placeholder="헷갈린 표현이나 기억할 점을 적어 보세요.">${escape(value)}</textarea>
+        <div class="practice-note-actions">
+          <span role="status" id="practiceNoteStatus"></span>
+          <button class="btn alt" type="submit" disabled>메모 저장</button>
+        </div>
+      </form>
+    </details>`;
+  }
+
+  function bindPracticeNote(id) {
+    const form = document.getElementById('practiceNoteForm');
+    if (!form) return null;
+    const input = form.querySelector('textarea');
+    const saveButton = form.querySelector('button');
+    const status = form.querySelector('[role="status"]');
+    const uid = window.PE_SYNC.user.uid;
+    let storedNote = input.value;
+    let pendingSave = null;
+
+    function refresh(fromSnapshot = false) {
+      const sync = window.PE_SYNC;
+      const ready = sync?.user?.uid === uid && sync.ready;
+      if (ready && !pendingSave && fromSnapshot) {
+        const incoming = sync.sentenceNotes?.[id] || '';
+        if (input.value === storedNote) input.value = incoming;
+        storedNote = incoming;
+      }
+      input.readOnly = !ready || !!pendingSave;
+      saveButton.disabled = input.readOnly || input.value.trim() === storedNote;
+    }
+
+    function save() {
+      if (pendingSave) return pendingSave;
+      const value = input.value.trim();
+      if (value === storedNote) return Promise.resolve(true);
+      if (input.readOnly) return Promise.resolve(false);
+      status.textContent = '저장 중…';
+      pendingSave = (async () => {
+        try {
+          await window.PE_SYNC.setSentenceNote(id, value, uid);
+          input.value = storedNote = value;
+          status.textContent = value ? '메모를 저장했어요.' : '메모를 지웠어요.';
+          return true;
+        } catch (_) {
+          form.closest('details').open = true;
+          status.textContent = '메모를 저장하지 못했어요. 다시 시도해 주세요.';
+          return false;
+        } finally {
+          pendingSave = null;
+          if (form.isConnected) refresh();
+        }
+      })();
+      refresh();
+      return pendingSave;
+    }
+
+    input.addEventListener('input', () => { status.textContent = ''; refresh(); });
+    form.addEventListener('submit', event => { event.preventDefault(); save(); });
+    form.addEventListener('pe-note-sync', () => refresh(true));
+    refresh();
+    return save;
+  }
+
   function renderPractice(lesson) {
     const items = state.practiceItems || lesson.practiceItems || lesson.items;
     if (state.index >= items.length) return renderPracticeDone();
@@ -1008,7 +1077,7 @@
       <p class="sentence-translation-label">문장 해석</p><div class="sentence-meaning">${escape(item.contextKo)}</div>
       ${phase === 'answer' ? `<div class="practice-expression"><span>사용한 표현</span><strong>${escape(item.en)}</strong></div>` : ''}
       ${isCompose ? '<p class="practice-instruction">해석을 보고 영어 문장을 소리 내어 만들어 보세요. 영어 문장과 표현은 모범답안에서 확인할 수 있어요.</p><button class="btn alt practice-action" id="showModel">모범답안 보기</button>' : ''}
-      ${phase === 'answer' ? `<div class="practice-model"><span>모범답안</span><p>${escape(model)}</p></div>${window.PE_SYNC?.user ? `<button class="btn alt practice-save ${isSaved ? 'is-saved' : ''}" id="saveSentence" aria-pressed="${isSaved}">${isSaved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장'}</button>` : '<p class="hint">문장을 저장하려면 로그인해 주세요.</p>'}<p class="practice-instruction">내가 만든 문장과 비교해 보세요.</p><button class="btn practice-action" id="nextPractice">${state.index === items.length - 1 ? '연습 마치기' : '다음 문장'}</button>` : ''}
+      ${phase === 'answer' ? `<div class="practice-model"><span>모범답안</span><p>${escape(model)}</p></div>${window.PE_SYNC?.user ? `<button class="btn alt practice-save ${isSaved ? 'is-saved' : ''}" id="saveSentence" aria-pressed="${isSaved}">${isSaved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장'}</button>` : '<p class="hint">문장을 저장하려면 로그인해 주세요.</p>'}${practiceNoteMarkup(item.id)}<p class="practice-instruction">내가 만든 문장과 비교해 보세요.</p><button class="btn practice-action" id="nextPractice">${state.index === items.length - 1 ? '연습 마치기' : '다음 문장'}</button>` : ''}
     </div>`;
     document.getElementById('backButton').addEventListener('click', showHome);
     document.getElementById('showModel')?.addEventListener('click', () => { state.practicePhase = 'answer'; renderGame(); });
@@ -1021,7 +1090,21 @@
       button.textContent = saved ? '저장됨 · 저장 해제' : '복습할 문장으로 저장';
       button.disabled = false;
     });
-    document.getElementById('nextPractice')?.addEventListener('click', () => { state.index += 1; state.practicePhase = 'compose'; renderGame(); });
+    const saveNote = bindPracticeNote(item.id);
+    const practice = state;
+    document.getElementById('nextPractice')?.addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const canContinue = !saveNote || await saveNote();
+      if (state !== practice || !button.isConnected) return;
+      if (!canContinue) {
+        button.disabled = false;
+        return;
+      }
+      state.index += 1;
+      state.practicePhase = 'compose';
+      renderGame();
+    });
     if (isCompose) startTimer(() => { state.practicePhase = 'answer'; renderGame(); }, 10);
   }
   function updateReviewSaveStatus(completed) {
@@ -1173,6 +1256,7 @@
   }
   window.addEventListener('pe-sync-updated', () => {
     refreshListenControls();
+    document.getElementById('practiceNoteForm')?.dispatchEvent(new Event('pe-note-sync'));
     if (!state) renderHome();
     else if (state.mode === 'savedList') renderSavedSentences();
     else if (state.mode === 'practice' && state.reviewSave) updateReviewSaveStatus(state);

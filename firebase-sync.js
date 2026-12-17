@@ -1,5 +1,7 @@
 const config = window.PE_FIREBASE_CONFIG;
 const panel = document.getElementById('syncPanel');
+const sentenceIdPattern = /^\d{4}-\d{2}-\d{2}:(?:base:[1-5]|sheet:[1-3])$/;
+const sentenceNoteMaxLength = 300;
 
 function localCount(date) {
   try { return Math.max(0, Math.floor(Number(localStorage.getItem(`pe:reviewCount:${date}`)) || 0)); }
@@ -142,6 +144,7 @@ async function initializeSync() {
     user: null,
     ready: false,
     savedSentences: [],
+    sentenceNotes: {},
     listenCounts: {},
     reviewCounts: {},
     async loadLesson(date) {
@@ -197,6 +200,17 @@ async function initializeSync() {
       if (!sync.user) throw new Error('로그인이 필요해요.');
       const progress = firestoreApi.doc(database, 'users', sync.user.uid, 'data', 'reviews');
       await firestoreApi.setDoc(progress, {savedSentences: saved ? firestoreApi.arrayUnion(id) : firestoreApi.arrayRemove(id)}, {merge: true});
+    },
+    async setSentenceNote(id, note, uid) {
+      if (!uid || sync.user?.uid !== uid || !sync.ready) throw new Error('학습 기록을 불러오는 중이에요.');
+      if (typeof id !== 'string' || !sentenceIdPattern.test(id) || typeof note !== 'string' || note.length > sentenceNoteMaxLength) {
+        throw new Error('올바른 문장 메모가 아니에요.');
+      }
+      const progress = firestoreApi.doc(database, 'users', uid, 'data', 'reviews');
+      const value = note.trim() || firestoreApi.deleteField();
+      await firestoreApi.setDoc(progress, {sentenceNotes: {[id]: value}}, {
+        mergeFields: [new firestoreApi.FieldPath('sentenceNotes', id)]
+      });
     },
     async record(date, uid) {
       if (!uid || sync.user?.uid !== uid) throw new Error('학습을 시작한 계정으로 다시 로그인해 주세요.');
@@ -261,6 +275,7 @@ async function initializeSync() {
     sync.listenCounts = {};
     sync.reviewCounts = {};
     sync.savedSentences = [];
+    sync.sentenceNotes = {};
     if (!user) {
       setLessonStatus('ready');
       showPanel('학습 기록을 저장하고 지난 수업을 보려면 로그인하세요.', 'Google로 로그인', signIn);
@@ -275,8 +290,11 @@ async function initializeSync() {
       sync.listenCounts = data.listenCounts || {};
       sync.reviewCounts = data;
       sync.savedSentences = Array.isArray(data.savedSentences)
-        ? [...new Set(data.savedSentences.filter(id => typeof id === 'string' && /^\d{4}-\d{2}-\d{2}:(?:base:[1-5]|sheet:[1-3])$/.test(id)))]
+        ? [...new Set(data.savedSentences.filter(id => typeof id === 'string' && sentenceIdPattern.test(id)))]
         : [];
+      sync.sentenceNotes = Object.fromEntries(Object.entries(data.sentenceNotes || {}).filter(([id, note]) =>
+        sentenceIdPattern.test(id) && typeof note === 'string' && note.length <= sentenceNoteMaxLength
+      ));
       sync.ready = true;
       showPanel(snapshot.metadata.fromCache ? '저장된 학습 기록을 보고 있어요.' : '학습 기록 동기화됨', '로그아웃', () => authApi.signOut(auth));
       window.dispatchEvent(new Event('pe-sync-updated'));
