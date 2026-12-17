@@ -233,6 +233,7 @@
           </div>
           <button class="btn lesson-outline solo-action" type="button" data-action="practice">문장 완성하기</button>
           ${mode === 'review' ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+          ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates('month').some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
     </section>`;
@@ -525,6 +526,7 @@
     saveHistoryView();
     home.innerHTML = lessonCard(date, lesson, 'history');
     document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
+    document.getElementById('historyLessonRedraw')?.addEventListener('click', () => drawRandomLesson('month', date));
     bindLessonActions(date, lesson);
   }
   function showSavedSentences() {
