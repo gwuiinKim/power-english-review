@@ -1,0 +1,52 @@
+name: Verify the public morning broadcast link
+on:
+  push:
+    branches: [codex/verify-ebs-morning-20261218]
+permissions: {}
+jobs:
+  read-public-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Verify the visible Korean-date broadcast link in Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/site-probe"
+          "$RUNNER_TEMP/site-probe/bin/python" -m pip install playwright
+          "$RUNNER_TEMP/site-probe/bin/python" -m playwright install --with-deps chromium
+          "$RUNNER_TEMP/site-probe/bin/python" - <<'PY'
+          from datetime import datetime
+          from urllib.parse import parse_qs, urlsplit
+          from zoneinfo import ZoneInfo
+          from playwright.sync_api import expect, sync_playwright
+
+          local_date = datetime.now(ZoneInfo('Asia/Seoul')).date()
+          date = local_date.isoformat()
+          site = 'https://gwuiinkim.github.io/power-english-review/'
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch()
+              page = browser.new_page(timezone_id='Asia/Seoul', viewport={'width': 390, 'height': 844})
+              response = page.goto(site, wait_until='domcontentloaded')
+              assert response and response.ok, f'Pages HTTP {response.status if response else None}'
+              expect(page.locator('#todayLabel')).to_have_text(f'{local_date.month}월 {local_date.day}일 · 오늘')
+              link = page.locator('#home').get_by_role('link', name='EBS 방송 듣기, 새 창에서 열기', exact=True)
+              try:
+                  expect(link).to_be_visible(timeout=35_000)
+              except AssertionError:
+                  state = page.evaluate("""date => ({
+                    lessonStatus: window.PE_LESSONS_STATUS,
+                    episode: window.POWER_ENGLISH_EBS_EPISODES?.[date] ?? null,
+                    visibleLinks: Array.from(document.querySelectorAll('#home .episode-action'), link => link.getAttribute('href'))
+                  })""", date)
+                  print(f'Public site did not display the broadcast link for {date}: {state}', flush=True)
+                  raise
+              url = link.get_attribute('href')
+              parts = urlsplit(url)
+              query = parse_qs(parts.query)
+              episode = query.get('lectId', [''])[0]
+              assert parts.scheme == 'https' and parts.hostname == '5dang.ebs.co.kr'
+              assert parts.path == '/auschool/sub/replay' and query.get('prodId') == ['191']
+              assert episode.isascii() and episode.isdecimal()
+              assert page.evaluate("date => window.POWER_ENGLISH_EBS_EPISODES?.[date]", date) == episode
+              at = datetime.now(ZoneInfo('Asia/Seoul')).isoformat(timespec='seconds')
+              print(f'PUBLIC_SITE_VERIFIED {date} {episode} {at} {url}')
+          PY
