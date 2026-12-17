@@ -147,7 +147,7 @@ jobs:
               response = page.goto('https://gwuiinkim.github.io/power-english-review/', wait_until='domcontentloaded')
               print('Site HTTP status:', response.status)
               try:
-                  link = page.locator('#home a.episode-action[data-listen-date="' + date + '"]')
+                  link = page.locator('#home').get_by_role('link', name='EBS 방송 듣기, 새 창에서 열기', exact=True)
                   expect(link).to_be_visible(timeout=35_000)
                   expect(link).to_have_attribute('href', expected)
               except AssertionError:
@@ -157,7 +157,7 @@ jobs:
                     hasCatalogDate: Boolean(window.POWER_ENGLISH_CATALOG?.[date]),
                     hasLesson: Array.isArray(window.POWER_ENGLISH_LESSONS?.[date]?.items),
                     episode: window.POWER_ENGLISH_EBS_EPISODES?.[date] ?? null,
-                    visibleLinks: Array.from(document.querySelectorAll('#home .episode-action'), link => [link.textContent.trim(), link.dataset.listenDate])
+                    visibleLinks: Array.from(document.querySelectorAll('#home .episode-action'), link => [link.textContent.trim(), link.getAttribute('href')])
                   })""", date))
                   raise
               print(f'Verified public site broadcast {date}: {expected}')
