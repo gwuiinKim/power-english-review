@@ -23,7 +23,7 @@
   }
   function episodeAction(date) {
     const id = episodeId(date);
-    if (id) return `<a class="episode-action" data-listen-date="${date}" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>${listenControl(date)}`;
+    if (id) return `<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191&amp;lectId=${id}" target="_blank" rel="noopener noreferrer" aria-label="EBS 방송 듣기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS 방송 듣기 <span class="episode-arrow" aria-hidden="true">↗</span></a>${listenControl(date)}`;
     if (date > today) return '<div class="episode-pending"><span aria-hidden="true">🎧</span> 방송 공개 전</div>';
     return '<a class="episode-action" href="https://5dang.ebs.co.kr/auschool/sub/replay?prodId=191" target="_blank" rel="noopener noreferrer" aria-label="EBS에서 방송 찾기, 새 창에서 열기"><span aria-hidden="true">🎧</span> EBS에서 방송 찾기 <span class="episode-arrow" aria-hidden="true">↗</span></a>';
   }
@@ -280,35 +280,13 @@
   function lessonStartLabel(date) {
     return listenCount(date) || reviewCount(date) ? '복습 시작' : '학습 시작';
   }
-  const listenReturn = document.getElementById('listenReturn');
   const listenFeedback = document.getElementById('listenFeedback');
-  let recentListen = null;
   let listenWrite = false;
   let feedbackTimer;
   function listenControl(date) {
     if (!window.PE_SYNC?.user || date > today) return '';
     const disabled = !window.PE_SYNC.ready || listenWrite;
     return `<div class="listen-control"><span data-listen-count="${date}">청취 ${listenCount(date)}회</span><button type="button" class="btn alt" data-record-listen="${date}" ${disabled ? 'disabled' : ''}>청취 기록 +1</button></div>`;
-  }
-  function listenKey(uid) { return `pe:recentBroadcast:${uid}`; }
-  function recentBroadcast(uid) {
-    if (!uid) return null;
-    if (recentListen?.uid === uid) return recentListen.date;
-    try { return localStorage.getItem(listenKey(uid)); } catch (_) { return null; }
-  }
-  function rememberBroadcast(uid, date, redraw = true) {
-    recentListen = {uid, date};
-    try {
-      if (date) localStorage.setItem(listenKey(uid), date);
-      else localStorage.removeItem(listenKey(uid));
-    } catch (_) {}
-    if (redraw) renderListenReturn();
-  }
-  function renderListenReturn() {
-    const date = recentBroadcast(window.PE_SYNC?.user?.uid);
-    listenReturn.hidden = !lessons[date];
-    if (listenReturn.hidden) { listenReturn.replaceChildren(); return; }
-    listenReturn.innerHTML = `<div><strong>최근 연 방송 · ${escape(formatDate(date))}</strong><p>${escape(lessons[date].topicKo || lessons[date].topic)}</p></div>${listenControl(date)}<button type="button" class="text-button" data-dismiss-listen aria-label="최근 연 방송 안내 닫기">닫기</button>`;
   }
   function showListenFeedback(message, undo) {
     clearInterval(feedbackTimer);
@@ -353,7 +331,6 @@
     try {
       await sync.recordListen(date, delta);
       if (sync.user?.uid !== uid) return;
-      if (delta === 1 && recentBroadcast(uid) === date) rememberBroadcast(uid, null);
       feedback = delta === 1 ? `${formatDate(date)} 청취 1회를 기록했어요.` : `${formatDate(date)} 청취 기록을 취소했어요.`;
       if (delta === 1) undo = () => recordListen(date, -1, uid);
     } catch (_) {
@@ -368,7 +345,6 @@
     }
   }
   function refreshListenControls() {
-    renderListenReturn();
     document.querySelectorAll('[data-listen-count]').forEach(label => {
       label.textContent = `청취 ${listenCount(label.dataset.listenCount)}회`;
     });
@@ -389,16 +365,8 @@
   document.addEventListener('click', event => {
     const uid = window.PE_SYNC?.user?.uid;
     if (!uid) return;
-    const link = event.target.closest('[data-listen-date]');
-    if (link) {
-      const date = link.dataset.listenDate;
-      // Persist before the external tab can suspend this page.
-      rememberBroadcast(uid, date, false);
-      setTimeout(renderListenReturn, 0);
-    }
     const button = event.target.closest('[data-record-listen]');
     if (button) recordListen(button.dataset.recordListen, 1, uid);
-    if (event.target.closest('[data-dismiss-listen]')) rememberBroadcast(uid, null);
   });
   function resumePage() {
     if (document.visibilityState === 'hidden') return;
