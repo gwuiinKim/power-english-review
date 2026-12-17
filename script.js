@@ -231,6 +231,7 @@
             <button class="btn lesson-outline" data-action="details">표현 자세히 보기</button>
             <button class="btn lesson-outline" data-action="dialogOnly">대화문 보기</button>
           </div>
+          <button class="btn lesson-outline solo-action" type="button" data-action="practice">문장 완성하기</button>
           ${mode === 'review' ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
@@ -632,6 +633,7 @@
         <div class="random-lesson-actions" aria-busy="${!ready}">
           <button class="btn solo-action" type="button" data-random-start="${date}" ${ready ? '' : 'disabled'}>${lessonStartLabel(date)}</button>
           <button class="btn alt solo-action" type="button" id="randomSkim" ${ready ? '' : 'disabled'}>표현 훑어보기 · 각 5초</button>
+          <button class="btn lesson-outline solo-action" type="button" id="randomPractice" ${ready ? '' : 'disabled'}>문장 완성하기</button>
         </div>
         <p class="random-load-status ${ready ? 'hidden' : ''}" id="randomLoadStatus" role="status">${ready ? '' : '수업 자료를 준비하고 있어요.'}</p>
         <button class="text-button hidden" type="button" id="randomLoadRetry">다시 불러오기</button>
@@ -640,8 +642,10 @@
     </div>`;
     const startButton = game.querySelector('[data-random-start]');
     const skimButton = document.getElementById('randomSkim');
+    const practiceButton = document.getElementById('randomPractice');
     startButton.addEventListener('click', () => start('reviewJourney', date, pool));
     skimButton.addEventListener('click', () => start('skim', date, pool));
+    practiceButton.addEventListener('click', () => start('practice', date, pool));
     if (!ready) {
       const actions = game.querySelector('.random-lesson-actions');
       const status = document.getElementById('randomLoadStatus');
@@ -655,6 +659,7 @@
           if (state !== selection) return;
           startButton.disabled = false;
           skimButton.disabled = false;
+          practiceButton.disabled = false;
           status.classList.add('hidden');
         } catch (_) {
           if (state !== selection) return;
@@ -716,7 +721,7 @@
       <button class="btn reading-finish" id="readingFinish">읽기 완료</button>
       <p class="reading-result hidden" id="readingResult" role="status" tabindex="-1"></p>
       <button class="translation-toggle" id="translationToggle" aria-expanded="false">한국어 해석 보기</button>
-      ${state?.mode === 'previewRead' ? `<button class="btn reading-finish hidden" id="readingNext">${state.origin === 'preview' ? '예습 마치기' : '문장 완성으로 →'}</button>` : ''}
+      <button class="btn reading-finish hidden" id="readingNext">${state.mode === 'previewRead' && state.origin === 'preview' ? '예습 마치기' : '문장 완성으로 →'}</button>
     </div>`;
   }
   function readingNote(target, kind) {
@@ -789,12 +794,12 @@
   }
 
   function advanceReading() {
-    if (state?.mode !== 'previewRead' || !readingCompleted) return;
-    if (state.origin === 'history' || state.origin === 'review') {
+    if (!readingCompleted || !['previewRead', 'dialogOnly'].includes(state?.mode)) return;
+    if (state.mode === 'previewRead' && state.origin === 'preview') {
+      state.mode = 'previewDone';
+    } else {
       state.mode = 'practice';
       state.practicePhase = 'compose';
-    } else {
-      state.mode = 'previewDone';
     }
     state.index = 0;
     renderGame();
