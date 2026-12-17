@@ -90,14 +90,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Test production write method against an isolated Firestore emulator
         run: |
-          npm install --no-save firebase @firebase/rules-unit-testing firebase-tools
+          npm install --no-save firebase@12 @firebase/rules-unit-testing@5 firebase-tools
           cat > firebase.json <<'JSON'
           {"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080},"ui":{"enabled":false}}}
           JSON
