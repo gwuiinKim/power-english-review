@@ -1,0 +1,82 @@
+name: Verify sentence practice entry points
+on:
+  push:
+    branches: [codex/verify-practice-entry-20261217]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check direct reading and practice on mobile
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/practice-http.log 2>&1 &
+          "$RUNNER_TEMP/browser/bin/python" - <<'PY'
+          from playwright.sync_api import expect, sync_playwright
+          fixture = """window.__reviews = 0;
+          window.PE_SYNC = {
+            user: {uid:'fixture'}, ready:true, listenCounts:{}, reviewCounts:{}, savedSentences:[], sentenceNotes:{},
+            async record() { window.__reviews++; },
+            async loadLesson(date) {
+              const item = {id: date + ':base:1', en:'sample', answer:'sample', sentence:'A ___ sentence.', contextKo:'테스트 문장'};
+              Object.assign(window.POWER_ENGLISH_LESSONS[date], {
+                items:[item], practiceItems:[item], dialogEn:'A sample article.', dialogKo:'예문입니다.'
+              });
+            }
+          };
+          window.PE_LESSONS_STATUS = 'ready';
+          window.dispatchEvent(new Event('pe-lessons-updated'));"""
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={'width':360,'height':720}, timezone_id='Asia/Seoul')
+              page.route('**/firebase-sync.js?*', lambda route: route.fulfill(content_type='text/javascript', body=fixture))
+              page.goto('http://127.0.0.1:8000/', wait_until='domcontentloaded')
+              nav = page.get_by_role('navigation', name='학습 모드')
+
+              def complete_sentence():
+                  expect(page.locator('#showModel')).to_be_visible()
+                  page.locator('#showModel').click()
+                  expect(page.locator('.practice-note summary')).to_be_visible()
+                  page.locator('#nextPractice').click()
+                  expect(page.get_by_role('heading',name='문장 1개 완성!')).to_be_visible()
+                  assert page.evaluate('window.__reviews') == 0
+
+              def check_reading():
+                  page.get_by_role('button',name='대화문 보기',exact=True).click()
+                  expect(page.locator('#readingNext')).to_be_hidden()
+                  page.locator('#readingFinish').click()
+                  expect(page.locator('#readingResult')).to_contain_text('읽기 완료')
+                  page.get_by_role('button',name='다시 측정').click()
+                  expect(page.locator('#readingNext')).to_be_hidden()
+                  page.locator('#readingFinish').click()
+                  expect(page.locator('#readingNext')).to_contain_text('문장 완성으로')
+                  page.locator('#readingNext').click()
+                  complete_sentence()
+
+              for tab in ['오늘 복습','내일 예습','지난 수업']:
+                  nav.get_by_role('button',name=tab,exact=True).click()
+                  if tab == '지난 수업':
+                      page.locator('.history-lesson-row').first.click()
+                  check_reading()
+                  nav.get_by_role('button',name=tab,exact=True).click()
+                  page.get_by_role('button',name='문장 완성하기',exact=True).click()
+                  complete_sentence()
+                  print(f'{tab}: reading completion and direct entry passed')
+
+              nav.get_by_role('button',name='오늘 복습',exact=True).click()
+              page.evaluate("""() => {
+                for (const key of Object.keys(localStorage)) if (key.startsWith('pe:lastView:')) localStorage.removeItem(key);
+              }""")
+              page.reload(wait_until='domcontentloaded')
+              nav.get_by_role('button',name='지난 수업',exact=True).click()
+              page.locator('#randomReview').click()
+              page.locator('#randomPractice').click()
+              complete_sentence()
+              print('Random lesson: direct entry passed; no full-review count recorded')
+          PY
