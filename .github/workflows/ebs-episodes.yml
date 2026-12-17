@@ -1,7 +1,7 @@
 name: Update EBS episode links in Firestore
 on:
   schedule:
-    - cron: '15,45 8 * * 1-6'
+    - cron: '15 8 * * 1-6'
       timezone: Asia/Seoul
     - cron: '45 9 * * 1-6'
       timezone: Asia/Seoul
