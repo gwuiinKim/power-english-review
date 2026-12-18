@@ -114,7 +114,11 @@ jobs:
 
   verify-site:
     needs: update
-    if: needs.update.outputs.episode_id != '' && (github.event_name == 'push' || inputs.verify_site)
+    if: >-
+      needs.update.outputs.episode_id != '' &&
+      (github.event_name == 'push' ||
+       github.event.schedule == '15 23 * * 0-5' ||
+       inputs.verify_site)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions: {}
