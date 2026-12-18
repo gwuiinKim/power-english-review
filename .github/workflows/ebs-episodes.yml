@@ -1,14 +1,12 @@
 name: Update EBS episode links in Firestore
 on:
   schedule:
-    - cron: '15 8 * * 1-6'
-      timezone: Asia/Seoul
-    - cron: '45 9 * * 1-6'
-      timezone: Asia/Seoul
-    - cron: '7 17 * * 1-6'
-      timezone: Asia/Seoul
-    - cron: '13 20 * * 6'
-      timezone: Asia/Seoul
+    # GitHub cron uses UTC. Comments show the corresponding Seoul time.
+    - cron: '15 23 * * 0-5' # Mon-Sat 08:15 KST
+    - cron: '45 23 * * 0-5' # Mon-Sat 08:45 KST
+    - cron: '45 0 * * 1-6'  # Mon-Sat 09:45 KST
+    - cron: '7 8 * * 1-6'   # Mon-Sat 17:07 KST
+    - cron: '13 11 * * 6'   # Sat 20:13 KST
   push:
     branches: [main]
     paths:
@@ -78,7 +76,7 @@ jobs:
         if: steps.target.outputs.skip != 'true'
         env:
           SCAN_MONTH: ${{ inputs.month }}
-          WEEKLY_SCAN: ${{ github.event.schedule == '13 20 * * 6' || inputs.weekly }}
+          WEEKLY_SCAN: ${{ github.event.schedule == '13 11 * * 6' || inputs.weekly }}
           BROADCAST_DATE: ${{ steps.target.outputs.date }}
         run: |
           args=()
