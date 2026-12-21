@@ -1,0 +1,11 @@
+name = "power-english-ebs"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+# 08:00–11:50 KST, Monday–Saturday
+crons = ["*/10 23,0,1,2 * * *"]
+
+[observability]
+enabled = true
