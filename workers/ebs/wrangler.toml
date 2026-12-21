@@ -4,8 +4,8 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 
 [triggers]
-# 08:00–11:50 KST, Monday–Saturday
-crons = ["*/10 23,0,1,2 * * *"]
+# 08:00–09:00 KST; the handler skips Sunday.
+crons = ["*/10 23 * * *", "0 0 * * *"]
 
 [observability]
 enabled = true
