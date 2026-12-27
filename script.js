@@ -232,7 +232,7 @@
             <button class="btn lesson-outline" data-action="dialogOnly">대화문 보기</button>
           </div>
           <button class="btn lesson-outline solo-action" type="button" data-action="practice">문장 완성하기</button>
-          ${mode === 'review' ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+          ${isReview ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
           ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates('month').some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
@@ -241,7 +241,28 @@
 
   function bindLessonActions(date, lesson) {
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
-    document.getElementById('copyExpressions')?.addEventListener('click', () => copyExpressions(lesson));
+    const copyButton = document.getElementById('copyExpressions');
+    if (copyButton) {
+      const prepareCopy = async () => {
+        copyButton.disabled = true;
+        copyButton.textContent = '표현을 불러오는 중…';
+        try {
+          await window.PE_SYNC.loadLesson(date);
+          if (!copyButton.isConnected) return;
+          copyButton.textContent = '표현 5개와 뜻 복사하기';
+        } catch (_) {
+          if (!copyButton.isConnected) return;
+          copyButton.textContent = '표현 불러오기 다시 시도';
+        } finally {
+          if (copyButton.isConnected) copyButton.disabled = false;
+        }
+      };
+      copyButton.addEventListener('click', () => {
+        if (Array.isArray(lessons[date]?.items)) copyExpressions(lessons[date]);
+        else prepareCopy();
+      });
+      if (!Array.isArray(lesson.items)) prepareCopy();
+    }
   }
 
   async function copyExpressions(lesson) {
