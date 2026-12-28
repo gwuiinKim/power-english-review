@@ -982,6 +982,21 @@
       return `<p class="detail-line ${language}">${escape(value)}</p>`;
     }).join('')}</div>`;
   }
+  function vocabExplanation(detail) {
+    let text = detail.explanation.replace(/^뜻:[ \t]*[^\n]*/gm, '').trim();
+    if (detail.ko && text.startsWith(detail.ko)) text = text.slice(detail.ko.length).trimStart();
+    text = text.replace(/([.!?][”’"']?)[ \t]+(?=(?:[가-힣]|[A-Za-z]+[가-힣]))/g, '$1\n');
+    const lines = text.split('\n');
+    for (let index = 1; index < lines.length; index++) {
+      const previous = lines[index - 1];
+      const word = detail.en;
+      if (word && previous.endsWith(' ' + word) && /^[가-힣]/.test(lines[index].trimStart())) {
+        lines[index - 1] = previous.slice(0, -word.length).trimEnd();
+        lines[index] = word + lines[index].trimStart();
+      }
+    }
+    return lines.join('\n').trim();
+  }
   function renderDetails(lesson) {
     const details = lesson.details || [];
     if (state.index >= details.length) {
@@ -997,7 +1012,7 @@
     const detail = details[state.index];
     const isLastDetail = state.index === details.length - 1;
     const typeName = {expression:'POWER EXPRESSION', pattern:'POWER PATTERN', vocab:'POWER VOCAB'}[detail.type];
-    const body = detail.explanation.replace(/^뜻:\s*.*$/m, '').trim();
+    const body = detail.type === 'vocab' ? vocabExplanation(detail) : detail.explanation.replace(/^뜻:\s*.*$/m, '').trim();
     game.innerHTML = `<div class="game-card detail-card">${header('표현 자세히 보기', state.index + 1)}
       <div class="detail-timer-sticky"><div class="detail-timer-label"><span>자세히 읽기 · 남은 시간</span><strong><span id="timer">40</span>초</strong></div><div class="detail-gauge" id="detailGauge" role="progressbar" aria-label="자세히 읽기 남은 시간" aria-valuemin="0" aria-valuemax="40" aria-valuenow="40" aria-valuetext="40초 남음"><span id="detailGaugeFill"></span><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i></div><div class="detail-gauge-scale" aria-hidden="true"><span>0초</span><span>10초</span><span>20초</span><span>30초</span><span>40초</span></div></div>
       <p class="detail-type">${typeName}</p><h2>${escape(detail.en)}</h2><p class="detail-meaning">${escape(detail.ko)}</p>
