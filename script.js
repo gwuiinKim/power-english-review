@@ -75,6 +75,7 @@
   let restoreRandom = null;
   let historyMonth = recentHistoryMonths[0];
   let historyDate = null;
+  let historyDetailPool = 'month';
   let historyListPosition = null;
   let state = null;
   let ticker = null;
@@ -107,6 +108,7 @@
   function showHistoryList() {
     const position = historyListPosition;
     historyDate = null;
+    historyDetailPool = 'month';
     historyListPosition = null;
     restoreRandom = null;
     showHome();
@@ -138,6 +140,7 @@
     const month = saved?.selectedMonth ?? legacyMonth;
     historyMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') ? month : recentHistoryMonths[0];
     historyDate = Object.hasOwn(lessons, saved?.date) && saved.date < today ? saved.date : null;
+    historyDetailPool = saved?.detailPool === 'listened' ? 'listened' : 'month';
     const position = saved?.listPosition;
     historyListPosition = position && position.date === historyDate && Number.isFinite(position.y) && position.y >= 0 ? position : null;
     const randomDate = saved?.randomDate ?? saved?.drawn?.[0];
@@ -152,7 +155,7 @@
   function saveHistoryView(randomDate = null, randomPool = null) {
     if (!historyOwner || window.PE_SYNC?.user?.uid !== historyOwner) return;
     writeView(`${viewStorageKey}:${historyOwner}`, {
-      selectedMonth: historyMonth, date: historyDate, listPosition: historyListPosition, randomDate, randomPool
+      selectedMonth: historyMonth, date: historyDate, listPosition: historyListPosition, randomDate, randomPool, detailPool: historyDetailPool
     });
   }
 
@@ -233,14 +236,14 @@
           </div>
           <button class="btn lesson-outline solo-action" type="button" data-action="practice">문장 완성하기</button>
           ${isReview ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
-          ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates('month').some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
+          ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates(historyDetailPool).some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
     </section>`;
   }
 
   function bindLessonActions(date, lesson) {
-    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date)));
+    home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date, activeTab === 'history' ? historyDetailPool : 'month')));
     const copyButton = document.getElementById('copyExpressions');
     if (copyButton) {
       const prepareCopy = async () => {
@@ -534,6 +537,7 @@
     document.getElementById('listenedReview').addEventListener('click', () => drawRandomLesson('listened'));
     document.getElementById('savedSentencesButton')?.addEventListener('click', showSavedSentences);
     home.querySelectorAll('[data-date]').forEach(button => button.addEventListener('click', () => {
+      historyDetailPool = 'month';
       historyDate = button.dataset.date;
       historyListPosition = {date: historyDate, y: window.scrollY};
       renderHistoryLesson(historyDate);
@@ -547,7 +551,7 @@
     saveHistoryView();
     home.innerHTML = lessonCard(date, lesson, 'history');
     document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
-    document.getElementById('historyLessonRedraw')?.addEventListener('click', () => drawRandomLesson('month', date));
+    document.getElementById('historyLessonRedraw')?.addEventListener('click', () => drawRandomLesson(historyDetailPool, date));
     bindLessonActions(date, lesson);
   }
   function showSavedSentences() {
@@ -836,6 +840,7 @@
     if (origin === 'history') {
       if (historyDate !== date) historyListPosition = null;
       historyDate = date;
+      historyDetailPool = randomPool;
       saveHistoryView();
     }
     if (!Array.isArray(lessons[date].items)) {
