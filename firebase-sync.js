@@ -2,6 +2,7 @@ const config = window.PE_FIREBASE_CONFIG;
 const panel = document.getElementById('syncPanel');
 const sentenceIdPattern = /^\d{4}-\d{2}-\d{2}:(?:base:[1-5]|sheet:[1-3])$/;
 const sentenceNoteMaxLength = 300;
+const lessonOwnerUid = '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
 
 function localCount(date) {
   try { return Math.max(0, Math.floor(Number(localStorage.getItem(`pe:reviewCount:${date}`)) || 0)); }
@@ -149,14 +150,12 @@ async function initializeSync() {
     reviewCounts: {},
     async loadLesson(date) {
       if (!window.POWER_ENGLISH_CATALOG[date]) throw new Error('교재를 불러올 수 없어요.');
-      const isGuest = !sync.user;
-      const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date());
-      const next = new Date(`${seoulDate}T00:00:00Z`); next.setUTCDate(next.getUTCDate() + 1);
-      if (isGuest && date !== seoulDate && date !== next.toISOString().slice(0, 10)) throw new Error('과거 자료는 로그인이 필요해요.');
+      if (!sync.user) throw new Error('교재 자료를 보려면 로그인해 주세요.');
+      if (sync.user.uid !== lessonOwnerUid) throw new Error('이 계정에는 교재 자료 접근 권한이 없습니다.');
       const existing = window.POWER_ENGLISH_LESSONS[date];
       if (Array.isArray(existing?.items) && Array.isArray(existing?.practiceItems)) return existing;
       if (pendingLessons.has(date)) return pendingLessons.get(date);
-      const cached = isGuest ? null : readCachedLesson(sync.user.uid, date, window.POWER_ENGLISH_CATALOG[date].version);
+      const cached = readCachedLesson(sync.user.uid, date, window.POWER_ENGLISH_CATALOG[date].version);
       if (cached) {
         window.POWER_ENGLISH_LESSONS[date] = {...cached, ...window.POWER_ENGLISH_CATALOG[date]};
         return window.POWER_ENGLISH_LESSONS[date];
@@ -165,11 +164,11 @@ async function initializeSync() {
       const uid = sync.user?.uid || null;
       const promise = (async () => {
         const ref = firestoreApi.doc(database, 'lessons', date);
-        const snapshot = isGuest ? await firestoreApi.getDocFromServer(ref) : await firestoreApi.getDoc(ref);
+        const snapshot = await firestoreApi.getDoc(ref);
         if (generation !== authGeneration) throw new Error('로그인 상태가 변경되었어요.');
         const lesson = snapshot.data();
         if (!snapshot.exists() || !Array.isArray(lesson.items) || !Array.isArray(lesson.practiceItems)) throw new Error('교재 자료가 없거나 올바르지 않아요.');
-        if (!isGuest) cacheLesson(uid, date, window.POWER_ENGLISH_CATALOG[date].version, lesson);
+        cacheLesson(uid, date, window.POWER_ENGLISH_CATALOG[date].version, lesson);
         window.POWER_ENGLISH_LESSONS[date] = {...lesson, ...window.POWER_ENGLISH_CATALOG[date]};
         return window.POWER_ENGLISH_LESSONS[date];
       })();
@@ -277,8 +276,7 @@ async function initializeSync() {
     sync.savedSentences = [];
     sync.sentenceNotes = {};
     if (!user) {
-      setLessonStatus('ready');
-      showPanel('학습 기록을 저장하고 지난 수업을 보려면 로그인하세요.', 'Google로 로그인', signIn);
+      showPanel('교재 자료와 학습 기록을 이용하려면 로그인하세요.', 'Google로 로그인', signIn);
       return;
     }
 
@@ -302,7 +300,7 @@ async function initializeSync() {
       if (generation !== authGeneration) return;
       showPanel('학습 기록을 불러오지 못했어요. 새로고침해 주세요.', '로그아웃', () => authApi.signOut(auth));
     });
-    setLessonStatus('ready');
+    setLessonStatus(user.uid === lessonOwnerUid ? 'ready' : 'denied');
     await importLocalCounts(user).catch(() => {
       // A failed legacy import must not block the current account's snapshot.
     });
