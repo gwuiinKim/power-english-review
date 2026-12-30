@@ -15,15 +15,19 @@ service cloud.firestore {
         && request.resource.data.episodes[request.resource.data.episodes.diff(resource.data.episodes).addedKeys().toList()[0]] is string
         && request.resource.data.episodes[request.resource.data.episodes.diff(resource.data.episodes).addedKeys().toList()[0]].matches('^[0-9]+$');
     }
+    function isTelegramSender() {
+      return request.auth != null && request.auth.uid == 'yPyEUPbCSuddHd1FR9nHB6EUh8J3';
+    }
     match /lessons/{date} {
-      allow get: if request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
+      allow get: if (request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1')
+        || (isTelegramSender() && date == seoulDate(request.time + duration.value(9, 'h')));
       allow list, write: if request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
     }
     match /users/{userId}/data/reviews {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && request.auth.uid == userId && !isTelegramSender();
     }
     match /users/{userId}/imports/{deviceId} {
-      allow read, create: if request.auth != null && request.auth.uid == userId;
+      allow read, create: if request.auth != null && request.auth.uid == userId && !isTelegramSender();
     }
   }
 }

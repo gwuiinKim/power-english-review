@@ -1,100 +1,192 @@
-import { DurableObject } from 'cloudflare:workers';
+import {DurableObject} from 'cloudflare:workers';
 
 const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'});
-const validDate = /^20\d{2}-\d{2}-\d{2}$/;
-const validItem = item => ['en', 'ko'].every(key => (
-  typeof item?.[key] === 'string' && item[key].trim().length > 0 && item[key].length <= 280
-));
 const site = 'https://gwuiinkim.github.io/power-english-review/?tab=review';
+const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev';
+const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
+const messageLimit = 3900;
+const validText = x => typeof x === 'string' && Boolean(x.trim());
 
-function delivery(env) {
-  return env.DELIVERY.getByName('daily-expressions');
+function matchesSecret(actual, expected) {
+  if (!actual || !expected) return false;
+  const encoder = new TextEncoder();
+  const a = encoder.encode(actual);
+  const b = encoder.encode(expected);
+  return a.length === b.length && crypto.subtle.timingSafeEqual(a, b);
 }
 
-async function authorized(request, env) {
-  const token = env.FEED_TOKEN;
-  const header = request.headers.get('Authorization') ?? '';
-  if (!token || header.length !== token.length + 7) return false;
-  const encoder = new TextEncoder();
-  return crypto.subtle.timingSafeEqual(encoder.encode(header), encoder.encode(`Bearer ${token}`));
+async function telegram(env, method, body) {
+  const token = env.TELEGRAM_BOT_TOKEN;
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token ?? '')) throw new Error('Telegram is not configured.');
+  let response;
+  try {
+    response = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: 'POST', signal: AbortSignal.timeout(10_000),
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+  } catch (_) { throw new Error(`Telegram ${method} request failed.`); }
+  if (!response.ok) throw new Error(`Telegram ${method} failed (${response.status}).`);
+  const result = await response.json();
+  if (!result.ok) throw new Error(`Telegram ${method} was rejected.`);
+  return result.result;
+}
+
+async function readLesson(env, date, fieldPaths) {
+  if (!env.BOT_FIREBASE_EMAIL || !env.BOT_FIREBASE_PASSWORD || !env.FIREBASE_API_KEY) {
+    throw new Error('Firebase sender is not configured.');
+  }
+  const authUrl = new URL('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword');
+  authUrl.searchParams.set('key', env.FIREBASE_API_KEY);
+  const auth = await fetch(authUrl, {
+    method: 'POST', signal: AbortSignal.timeout(8_000),
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: env.BOT_FIREBASE_EMAIL, password: env.BOT_FIREBASE_PASSWORD, returnSecureToken: true})
+  });
+  if (!auth.ok) throw new Error(`Firebase sender authentication failed (${auth.status}).`);
+  const {idToken} = await auth.json();
+  if (!idToken) throw new Error('Firebase sender token is missing.');
+  const url = new URL(`${firestore}/lessons/${date}`);
+  for (const field of fieldPaths) url.searchParams.append('mask.fieldPaths', field);
+  const response = await fetch(url, {signal: AbortSignal.timeout(8_000), headers: {Authorization: `Bearer ${idToken}`}});
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Firebase lesson read failed (${response.status}).`);
+  return (await response.json()).fields ?? {};
+}
+
+function list(fields, key) {
+  return (fields?.[key]?.arrayValue?.values ?? []).map(value => value.mapValue?.fields ?? {});
+}
+
+function messageParts(text) {
+  const parts = [];
+  let part = '';
+  for (const line of text.split('\n')) {
+    // Telegram measures message length after parsing. Keep each part under its limit.
+    for (const segment of line.match(/.{1,1800}/gu) ?? ['']) {
+      const joined = part ? `${part}\n${segment}` : segment;
+      if (joined.length > messageLimit) { parts.push(part); part = segment; }
+      else part = joined;
+    }
+  }
+  if (part.trim()) parts.push(part);
+  return parts;
+}
+
+function dailyText(date, fields) {
+  const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
+  if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
+  const [, month, day] = date.split('-');
+  const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
+  return `${Number(month)}월 ${Number(day)}일 · 오늘의 표현 5개\n\n${expressions}\n\n오늘 복습 열기\n${site}`;
+}
+
+function detailText(date, kind, fields) {
+  const [, month, day] = date.split('-');
+  const name = `${Number(month)}월 ${Number(day)}일`;
+  if (kind === 'dialog') {
+    const en = fields?.dialogEn?.stringValue;
+    const ko = fields?.dialogKo?.stringValue;
+    if (!validText(en) || !validText(ko)) return null;
+    return `${name} · 대화문\n\n${en.trim()}\n\n한국어 해석\n${ko.trim()}`;
+  }
+  const examples = list(fields, 'details').flatMap(detail => {
+    const en = detail.en?.stringValue;
+    const example = detail.examples?.stringValue;
+    return validText(en) && validText(example) ? [`${en.trim()}\n${example.trim()}`] : [];
+  });
+  return examples.length ? `${name} · 예문\n\n${examples.join('\n\n')}` : null;
+}
+
+async function sendMessage(env, text, replyMarkup) {
+  const chatId = env.TELEGRAM_CHAT_ID;
+  if (!/^\d+$/.test(chatId ?? '')) throw new Error('Telegram recipient is not configured.');
+  await telegram(env, 'sendMessage', {
+    chat_id: chatId, text, link_preview_options: {is_disabled: true}, reply_markup: replyMarkup
+  });
+}
+
+function detailButtons(date) {
+  return {inline_keyboard: [[
+    {text: '대화문 보기', callback_data: `dialog:${date}`},
+    {text: '예문 보기', callback_data: `examples:${date}`}
+  ]]};
+}
+
+async function respondToButton(env, callback) {
+  const chatId = env.TELEGRAM_CHAT_ID;
+  if (!chatId || typeof callback?.id !== 'string' || callback.message?.chat?.type !== 'private' ||
+      String(callback.from?.id) !== chatId || String(callback.message.chat.id) !== chatId) return;
+  const match = /^(dialog|examples):(20\d{2}-\d{2}-\d{2})$/.exec(callback.data ?? '');
+  if (!match) return;
+  const [, kind, date] = match;
+  const answer = extra => telegram(env, 'answerCallbackQuery', {callback_query_id: callback.id, ...extra});
+  if (date !== seoulDate.format(new Date())) {
+    await answer({text: '지난 수업 자료는 사이트에서 볼 수 있어요.'});
+    return;
+  }
+  await answer({text: '자료를 가져오고 있어요.'});
+  try {
+    const fields = await readLesson(env, date, kind === 'dialog' ? ['dialogEn', 'dialogKo'] : ['details']);
+    const text = detailText(date, kind, fields);
+    for (const part of messageParts(text ?? '오늘 수업의 이 자료는 아직 없어요.')) await sendMessage(env, part);
+  } catch (error) {
+    console.error(error.message);
+    await sendMessage(env, '자료를 가져오지 못했어요. 잠시 후 버튼을 다시 눌러 주세요.');
+  }
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    if (request.method !== 'POST') return new Response(null, {status: 405});
     const path = new URL(request.url).pathname;
-    if (!['/feed', '/test'].includes(path)) return new Response(null, {status: 404});
-    if (!(await authorized(request, env))) return new Response(null, {status: 401});
-    if (path === '/test' && request.method === 'POST') {
-      await delivery(env).testSend(seoulDate.format(new Date()));
+    if (path === '/telegram') {
+      if (!matchesSecret(request.headers.get('X-Telegram-Bot-Api-Secret-Token'), env.TELEGRAM_WEBHOOK_SECRET)) {
+        return new Response(null, {status: 401});
+      }
+      const update = await request.json().catch(() => null);
+      ctx.waitUntil(respondToButton(env, update?.callback_query));
       return new Response(null, {status: 204});
     }
-    if (path !== '/feed' || request.method !== 'PUT') return new Response(null, {status: 405});
-    const body = await request.json().catch(() => null);
-    if (!Array.isArray(body?.lessons) || body.lessons.length > 4 || !body.lessons.every(lesson => (
-      validDate.test(lesson?.date) && Array.isArray(lesson?.items) && lesson.items.length === 5 && lesson.items.every(validItem)
-    ))) return new Response(null, {status: 400});
-    await delivery(env).storeFeed(body.lessons);
+    if (!['/setup', '/test'].includes(path)) return new Response(null, {status: 404});
+    if (!env.CONTROL_TOKEN || !matchesSecret(request.headers.get('Authorization'), `Bearer ${env.CONTROL_TOKEN}`)) {
+      return new Response(null, {status: 401});
+    }
+    const date = seoulDate.format(new Date());
+    if (path === '/setup') {
+      await telegram(env, 'setWebhook', {
+        url: `${workerUrl}/telegram`, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['callback_query']
+      });
+      return new Response(null, {status: 204});
+    }
+    const fields = await readLesson(env, date, ['items']);
+    if (!fields) return new Response(null, {status: 404});
+    await sendMessage(env, `연결 테스트\n\n${dailyText(date, fields)}`, detailButtons(date));
     return new Response(null, {status: 204});
   },
   async scheduled(event, env) {
-    await delivery(env).sendOnce(seoulDate.format(new Date(event.scheduledTime)));
+    const date = seoulDate.format(new Date(event.scheduledTime));
+    if (date !== seoulDate.format(new Date())) return;
+    const outcome = await env.DELIVERY.getByName('daily-expressions').sendOnce(date);
+    console.log(`Telegram scheduled delivery ${date}: ${outcome}`);
   }
 };
 
 export class Delivery extends DurableObject {
-  sending = new Set();
-
-  async storeFeed(lessons) {
-    const today = seoulDate.format(new Date());
-    const existing = await this.ctx.storage.list({prefix: 'lesson:'});
-    for (const key of existing.keys()) {
-      if (key.slice('lesson:'.length) < today) await this.ctx.storage.delete(key);
-    }
-    for (const {date, items} of lessons) {
-      if (date >= today) await this.ctx.storage.put(`lesson:${date}`, items.map(({en, ko}) => ({en: en.trim(), ko: ko.trim()})));
-    }
-  }
-
-  async testSend(date) {
-    const items = await this.ctx.storage.get(`lesson:${date}`);
-    await this.sendMessage(items ? `연결 테스트\n\n${this.formatReview(date, items)}` : `Power English Review 알림 연결을 확인했어요.\n\n오늘 복습 열기\n${site}`);
-  }
+  sending = false;
 
   async sendOnce(date) {
-    if (this.sending.has(date)) return;
-    this.sending.add(date);
+    if (this.sending) return 'in-progress';
+    this.sending = true;
     try {
-      const items = await this.ctx.storage.get(`lesson:${date}`);
-      if (!items) return;
       const previousDate = await this.ctx.storage.get('last-sent');
-      if (previousDate && previousDate >= date) return;
-      await this.sendMessage(this.formatReview(date, items));
+      if (previousDate && previousDate >= date) return 'already-sent';
+      const fields = await readLesson(this.env, date, ['items']);
+      if (!fields) return 'no-lesson';
+      await sendMessage(this.env, dailyText(date, fields), detailButtons(date));
       await this.ctx.storage.put('last-sent', date);
+      return 'sent';
     } finally {
-      this.sending.delete(date);
+      this.sending = false;
     }
-  }
-
-  formatReview(date, items) {
-    const [, month, day] = date.split('-');
-    const expressions = items.map(({en, ko}, index) => `${index + 1}. ${en} — ${ko}`).join('\n');
-    return `${Number(month)}월 ${Number(day)}일 · 오늘의 표현 5개\n\n${expressions}\n\n오늘 복습 열기\n${site}`;
-  }
-
-  async sendMessage(text) {
-    const {TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chatId} = this.env;
-    if (!/^\d+:[A-Za-z0-9_-]+$/.test(token ?? '') || !/^\d+$/.test(chatId ?? '')) {
-      throw new Error('Telegram is not configured.');
-    }
-    let response;
-    try {
-      response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(15_000),
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({chat_id: chatId, text, link_preview_options: {is_disabled: true}})
-      });
-    } catch (_) { throw new Error('Telegram request failed.'); }
-    if (!response.ok || !(await response.json()).ok) throw new Error(`Telegram delivery failed (${response.status}).`);
   }
 }

@@ -23,14 +23,6 @@ on:
         description: '현재 주의 회차를 다시 점검'
         type: boolean
         default: false
-      stage_telegram:
-        description: '텔레그램 복습 표현 준비'
-        type: boolean
-        default: false
-      send_telegram_test:
-        description: '본인 채팅에 텔레그램 테스트 발송'
-        type: boolean
-        default: false
       verify_site:
         description: '공개 사이트에서 오늘 방송 링크까지 확인'
         type: boolean
@@ -40,7 +32,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
-    if: ${{ !inputs.stage_telegram }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -173,37 +164,3 @@ jobs:
                   raise
               print(f'Verified public site broadcast {date}: {expected}')
           PY
-
-  stage-telegram:
-    if: >-
-      vars.TELEGRAM_WORKER_URL != '' &&
-      (inputs.stage_telegram || github.event.schedule == '15 23 * * 0-5' || github.event.schedule == '45 0 * * 1-6')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - name: Authenticate with Google Cloud
-        id: auth
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-          token_format: access_token
-      - name: Stage expressions for upcoming lessons
-        env:
-          FIRESTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-          TELEGRAM_FEED_TOKEN: ${{ secrets.TELEGRAM_FEED_TOKEN }}
-          TELEGRAM_WORKER_URL: ${{ vars.TELEGRAM_WORKER_URL }}
-        run: python3 scripts/stage-telegram-lessons.py
-      - name: Send one Telegram test message
-        if: inputs.send_telegram_test
-        env:
-          TELEGRAM_FEED_TOKEN: ${{ secrets.TELEGRAM_FEED_TOKEN }}
-          TELEGRAM_WORKER_URL: ${{ vars.TELEGRAM_WORKER_URL }}
-        run: |
-          curl --fail --silent --show-error --max-time 30 \
-            --request POST --header "Authorization: Bearer $TELEGRAM_FEED_TOKEN" \
-            "$TELEGRAM_WORKER_URL/test"
