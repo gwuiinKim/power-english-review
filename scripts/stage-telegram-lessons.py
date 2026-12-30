@@ -35,7 +35,7 @@ def fetch_items(date, access_token):
 
 def stage_lessons():
     access_token = os.environ['FIRESTORE_ACCESS_TOKEN']
-    feed_token = os.environ['TELEGRAM_FEED_TOKEN']
+    feed_token = os.environ['TELEGRAM_FEED_TOKEN'].strip()
     worker = os.environ['TELEGRAM_WORKER_URL'].rstrip('/')
     endpoint = urlsplit(worker)
     if endpoint.scheme != 'https' or not endpoint.hostname or not endpoint.hostname.endswith('.workers.dev') or endpoint.path or endpoint.query or endpoint.fragment or endpoint.username:
@@ -53,6 +53,7 @@ def stage_lessons():
     request = Request(f'{worker}/feed', json.dumps({'lessons': lessons}).encode(), method='PUT', headers={
         'Authorization': f'Bearer {feed_token}',
         'Content-Type': 'application/json',
+        'User-Agent': 'PowerEnglishReview-Telegram/1.0',
     })
     try:
         with urlopen(request, timeout=20) as response:
