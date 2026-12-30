@@ -4,8 +4,8 @@ compatibility_date = "2026-12-01"
 preview_urls = false
 
 [triggers]
-# 17:00 in Seoul, Monday through Saturday.
-crons = ["0 8 * * MON-SAT"]
+# 06:00 in Seoul, Monday through Saturday (21:00 UTC the day before).
+crons = ["0 21 * * SUN-FRI"]
 
 [[durable_objects.bindings]]
 name = "DELIVERY"
