@@ -1,0 +1,16 @@
+name = "power-english-telegram"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+preview_urls = false
+
+[triggers]
+# 17:00 in Seoul, Monday through Saturday.
+crons = ["0 8 * * MON-SAT"]
+
+[[durable_objects.bindings]]
+name = "DELIVERY"
+class_name = "Delivery"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Delivery"]

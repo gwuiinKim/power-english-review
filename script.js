@@ -70,7 +70,8 @@
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
   }
   const savedTab = readView(viewStorageKey);
-  let activeTab = tabs.some(button => button.dataset.tab === savedTab) ? savedTab : 'review';
+  const linkedReview = new URLSearchParams(window.location.search).get('tab') === 'review';
+  let activeTab = !linkedReview && tabs.some(button => button.dataset.tab === savedTab) ? savedTab : 'review';
   let historyOwner = null;
   let restoreRandom = null;
   let historyMonth = recentHistoryMonths[0];
