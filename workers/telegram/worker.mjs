@@ -57,7 +57,7 @@ function list(fields, key) {
   return (fields?.[key]?.arrayValue?.values ?? []).map(value => value.mapValue?.fields ?? {});
 }
 
-function messageParts(text) {
+function splitLongText(text) {
   const parts = [];
   let part = '';
   for (const line of text.split('\n')) {
@@ -72,6 +72,20 @@ function messageParts(text) {
   return parts;
 }
 
+function messageParts(sections) {
+  const parts = [];
+  let part = '';
+  for (const section of sections) {
+    for (const block of section.length > messageLimit ? splitLongText(section) : [section]) {
+      const joined = part ? `${part}\n\n${block}` : block;
+      if (joined.length > messageLimit) { parts.push(part); part = block; }
+      else part = joined;
+    }
+  }
+  if (part) parts.push(part);
+  return parts;
+}
+
 function dailyText(date, fields) {
   const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
   if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
@@ -80,35 +94,46 @@ function dailyText(date, fields) {
   return `${Number(month)}월 ${Number(day)}일 · 오늘의 표현 5개\n\n${expressions}\n\n오늘 복습 열기\n${site}`;
 }
 
-function detailText(date, kind, fields) {
+function detailSections(date, kind, fields) {
   const [, month, day] = date.split('-');
   const name = `${Number(month)}월 ${Number(day)}일`;
   if (kind === 'dialog') {
     const en = fields?.dialogEn?.stringValue;
     const ko = fields?.dialogKo?.stringValue;
     if (!validText(en) || !validText(ko)) return null;
-    return `${name} · 대화문\n\n${en.trim()}\n\n한국어 해석\n${ko.trim()}`;
+    return [`${name} · 대화문`, en.trim(), `한국어 해석\n${ko.trim()}`];
   }
-  const examples = list(fields, 'details').flatMap(detail => {
+  const details = list(fields, 'details').flatMap((detail, index) => {
     const en = detail.en?.stringValue;
-    const example = detail.examples?.stringValue;
-    return validText(en) && validText(example) ? [`${en.trim()}\n${example.trim()}`] : [];
+    const ko = detail.ko?.stringValue?.trim();
+    const examples = detail.examples?.stringValue?.trim();
+    if (!validText(en)) return [];
+    let explanation = (detail.explanation?.stringValue ?? '').replace(/^뜻:[ \t]*[^\n]*/gm, '').trim();
+    if (ko && (explanation === ko || explanation.startsWith(`${ko} `) || explanation.startsWith(`${ko}\n`))) {
+      explanation = explanation.slice(ko.length).trimStart();
+    }
+    const heading = [`${index + 1}. ${en.trim()}`, ko ? `뜻: ${ko}` : ''].filter(Boolean).join('\n');
+    return [[heading, explanation ? `뜻과 사용법\n${explanation}` : '', examples ? `예문\n${examples}` : ''].filter(Boolean).join('\n\n')];
   });
-  return examples.length ? `${name} · 예문\n\n${examples.join('\n\n')}` : null;
+  return details.length ? [`${name} · 표현 자세히 보기`, ...details] : null;
 }
 
-async function sendMessage(env, text, replyMarkup) {
+async function sendMessage(env, text, replyMarkup, {silent = false} = {}) {
   const chatId = env.TELEGRAM_CHAT_ID;
   if (!/^\d+$/.test(chatId ?? '')) throw new Error('Telegram recipient is not configured.');
   await telegram(env, 'sendMessage', {
-    chat_id: chatId, text, link_preview_options: {is_disabled: true}, reply_markup: replyMarkup
+    chat_id: chatId, text, link_preview_options: {is_disabled: true}, reply_markup: replyMarkup, disable_notification: silent
   });
+}
+
+function expressionDetailsButton(date) {
+  return {text: '표현 자세히 보기', callback_data: `details:${date}`};
 }
 
 function detailButtons(date) {
   return {inline_keyboard: [[
     {text: '대화문 보기', callback_data: `dialog:${date}`},
-    {text: '예문 보기', callback_data: `examples:${date}`}
+    expressionDetailsButton(date)
   ]]};
 }
 
@@ -116,7 +141,7 @@ async function respondToButton(env, callback) {
   const chatId = env.TELEGRAM_CHAT_ID;
   if (!chatId || typeof callback?.id !== 'string' || callback.message?.chat?.type !== 'private' ||
       String(callback.from?.id) !== chatId || String(callback.message.chat.id) !== chatId) return;
-  const match = /^(dialog|examples):(20\d{2}-\d{2}-\d{2})$/.exec(callback.data ?? '');
+  const match = /^(dialog|details|examples):(20\d{2}-\d{2}-\d{2})$/.exec(callback.data ?? '');
   if (!match) return;
   const [, kind, date] = match;
   const answer = extra => telegram(env, 'answerCallbackQuery', {callback_query_id: callback.id, ...extra});
@@ -127,11 +152,17 @@ async function respondToButton(env, callback) {
   await answer({text: '자료를 가져오고 있어요.'});
   try {
     const fields = await readLesson(env, date, kind === 'dialog' ? ['dialogEn', 'dialogKo'] : ['details']);
-    const text = detailText(date, kind, fields);
-    for (const part of messageParts(text ?? '오늘 수업의 이 자료는 아직 없어요.')) await sendMessage(env, part);
+    const sections = detailSections(date, kind, fields);
+    const parts = messageParts(sections ?? ['오늘 수업의 이 자료는 아직 없어요.']);
+    for (const [index, part] of parts.entries()) {
+      const followUp = sections && kind === 'dialog' && index === parts.length - 1
+        ? {inline_keyboard: [[expressionDetailsButton(date)]]}
+        : undefined;
+      await sendMessage(env, part, followUp, {silent: true});
+    }
   } catch (error) {
     console.error(error.message);
-    await sendMessage(env, '자료를 가져오지 못했어요. 잠시 후 버튼을 다시 눌러 주세요.');
+    await sendMessage(env, '자료를 가져오지 못했어요. 잠시 후 버튼을 다시 눌러 주세요.', undefined, {silent: true});
   }
 }
 
