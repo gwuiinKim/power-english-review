@@ -1,6 +1,8 @@
 import {DurableObject} from 'cloudflare:workers';
 
 const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'});
+const seoulHour = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'});
+const tomorrowInSeoul = time => seoulDate.format(new Date(time + 24 * 60 * 60 * 1000));
 const site = 'https://gwuiinkim.github.io/power-english-review/?tab=review';
 const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev';
 const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
@@ -86,12 +88,15 @@ function messageParts(sections) {
   return parts;
 }
 
-function dailyText(date, fields) {
+function dailyText(date, fields, preview = false) {
   const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
   if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
   const [, month, day] = date.split('-');
   const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
-  return `${Number(month)}월 ${Number(day)}일 · 오늘의 표현 5개\n\n${expressions}\n\n오늘 복습 열기\n${site}`;
+  const label = preview ? '내일 예습 · 표현 5개' : '오늘의 표현 5개';
+  const link = preview ? new URL(`?tab=preview&date=${date}`, site).href : site;
+  const linkLabel = preview ? '내일 예습 열기' : '오늘 복습 열기';
+  return `${Number(month)}월 ${Number(day)}일 · ${label}\n\n${expressions}\n\n${linkLabel}\n${link}`;
 }
 
 function detailSections(date, kind, fields) {
@@ -145,7 +150,8 @@ async function respondToButton(env, callback) {
   if (!match) return;
   const [, kind, date] = match;
   const answer = extra => telegram(env, 'answerCallbackQuery', {callback_query_id: callback.id, ...extra});
-  if (date !== seoulDate.format(new Date())) {
+  const now = Date.now();
+  if (date !== seoulDate.format(new Date(now)) && date !== tomorrowInSeoul(now)) {
     await answer({text: '지난 수업 자료는 사이트에서 볼 수 있어요.'});
     return;
   }
@@ -195,26 +201,32 @@ export default {
     return new Response(null, {status: 204});
   },
   async scheduled(event, env) {
-    const date = seoulDate.format(new Date(event.scheduledTime));
-    if (date !== seoulDate.format(new Date())) return;
-    const outcome = await env.DELIVERY.getByName('daily-expressions').sendOnce(date);
-    console.log(`Telegram scheduled delivery ${date}: ${outcome}`);
+    const scheduledAt = new Date(event.scheduledTime);
+    const hour = seoulHour.format(scheduledAt);
+    if (hour !== '06' && hour !== '21') return;
+    const runDate = seoulDate.format(scheduledAt);
+    if (runDate !== seoulDate.format(new Date())) return;
+    const preview = hour === '21';
+    const date = preview ? tomorrowInSeoul(event.scheduledTime) : runDate;
+    const outcome = await env.DELIVERY.getByName('daily-expressions').sendOnce(date, preview);
+    console.log(`Telegram scheduled ${preview ? 'preview' : 'delivery'} ${date}: ${outcome}`);
   }
 };
 
 export class Delivery extends DurableObject {
   sending = false;
 
-  async sendOnce(date) {
+  async sendOnce(date, preview = false) {
     if (this.sending) return 'in-progress';
     this.sending = true;
     try {
-      const previousDate = await this.ctx.storage.get('last-sent');
+      const key = preview ? 'last-preview-sent' : 'last-sent';
+      const previousDate = await this.ctx.storage.get(key);
       if (previousDate && previousDate >= date) return 'already-sent';
       const fields = await readLesson(this.env, date, ['items']);
       if (!fields) return 'no-lesson';
-      await sendMessage(this.env, dailyText(date, fields), detailButtons(date));
-      await this.ctx.storage.put('last-sent', date);
+      await sendMessage(this.env, dailyText(date, fields, preview), detailButtons(date));
+      await this.ctx.storage.put(key, date);
       return 'sent';
     } finally {
       this.sending = false;
