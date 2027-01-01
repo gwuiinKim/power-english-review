@@ -56,7 +56,7 @@
       }
       list.hidden = false;
       messageText = shareText(pairs);
-      if (!window.Kakao?.Share) {
+      if (typeof window.Kakao?.init !== 'function') {
         status.textContent = '카카오톡 공유를 불러오지 못했어요. 새로고침해 주세요.';
         return;
       }

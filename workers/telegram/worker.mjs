@@ -8,6 +8,18 @@ const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev
 const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
 const messageLimit = 3900;
 const validText = x => typeof x === 'string' && Boolean(x.trim());
+const lessonDatePattern = /^20\d{2}-\d{2}-\d{2}$/;
+
+function validLessonDate(date) {
+  if (!lessonDatePattern.test(date)) return false;
+  const timestamp = Date.parse(`${date}T00:00:00Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+}
+
+function isOwnerChat(env, from, chat) {
+  const chatId = env.TELEGRAM_CHAT_ID;
+  return Boolean(chatId && chat?.type === 'private' && String(from?.id) === chatId && String(chat.id) === chatId);
+}
 
 function matchesSecret(actual, expected) {
   if (!actual || !expected) return false;
@@ -88,13 +100,17 @@ function messageParts(sections) {
   return parts;
 }
 
-function dailyText(date, fields, preview = false) {
+function expressionSummary(heading, fields) {
   const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
   if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
-  const [, month, day] = date.split('-');
   const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
+  return `${heading}\n\n${expressions}`;
+}
+
+function dailyText(date, fields, preview = false) {
+  const [, month, day] = date.split('-');
   const label = preview ? '내일 예습 · 표현 5개' : '오늘의 표현 5개';
-  const summary = `${Number(month)}월 ${Number(day)}일 · ${label}\n\n${expressions}`;
+  const summary = expressionSummary(`${Number(month)}월 ${Number(day)}일 · ${label}`, fields);
   if (!preview) return summary;
   return `${summary}\n\n내일 예습 열기\n${new URL(`?tab=preview&date=${date}`, site).href}`;
 }
@@ -132,7 +148,35 @@ function detailButtons(date) {
   return {inline_keyboard: [[
     {text: '대화문 보기', callback_data: `dialog:${date}`},
     expressionDetailsButton(date)
+  ], [
+    {text: '카카오톡으로 보내기', url: new URL(`share.html?date=${date}`, site).href}
   ]]};
+}
+
+async function respondToLessonCommand(env, message) {
+  if (!isOwnerChat(env, message?.from, message?.chat) || typeof message.text !== 'string') return;
+  const [command, date, ...extra] = message.text.trim().split(/\s+/);
+  if (command !== '/lesson') return;
+  if (!date || extra.length || !validLessonDate(date)) {
+    await sendMessage(env, '받을 수업 날짜를 입력해 주세요. 예: /lesson 2026-12-31');
+    return;
+  }
+  if (date > tomorrowInSeoul(Date.now())) {
+    await sendMessage(env, '서울 시간 기준 내일까지의 수업을 요청할 수 있어요.');
+    return;
+  }
+
+  try {
+    const fields = await readLesson(env, date, ['items']);
+    if (!fields) {
+      await sendMessage(env, `${date} 수업 자료가 아직 없어요.`);
+      return;
+    }
+    await sendMessage(env, expressionSummary(`${date} · 표현 5개`, fields), detailButtons(date));
+  } catch (error) {
+    console.error(error.message);
+    await sendMessage(env, '수업 자료를 가져오지 못했어요. 잠시 후 같은 명령을 다시 보내 주세요.');
+  }
 }
 
 function lessonReply(date, kind, number, fields) {
@@ -165,17 +209,14 @@ function lessonReply(date, kind, number, fields) {
 }
 
 async function respondToButton(env, callback) {
-  const chatId = env.TELEGRAM_CHAT_ID;
-  if (!chatId || typeof callback?.id !== 'string' || callback.message?.chat?.type !== 'private' ||
-      String(callback.from?.id) !== chatId || String(callback.message.chat.id) !== chatId) return;
+  if (typeof callback?.id !== 'string' || !isOwnerChat(env, callback.from, callback.message?.chat)) return;
   const match = /^(dialog|translation|details|examples|detail):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
   if (!match) return;
   const [, kind, date, number] = match;
-  if ((kind === 'detail') !== Boolean(number)) return;
+  if (!validLessonDate(date) || (kind === 'detail') !== Boolean(number)) return;
   const answer = extra => telegram(env, 'answerCallbackQuery', {callback_query_id: callback.id, ...extra});
-  const now = Date.now();
-  if (date !== seoulDate.format(new Date(now)) && date !== tomorrowInSeoul(now)) {
-    await answer({text: '지난 수업 자료는 사이트에서 볼 수 있어요.'});
+  if (date > tomorrowInSeoul(Date.now())) {
+    await answer({text: '이 수업은 아직 열리지 않았어요.'});
     return;
   }
   await answer({text: '자료를 가져오고 있어요.'});
@@ -205,7 +246,9 @@ export default {
         return new Response(null, {status: 401});
       }
       const update = await request.json().catch(() => null);
-      ctx.waitUntil(respondToButton(env, update?.callback_query));
+      ctx.waitUntil(update?.callback_query
+        ? respondToButton(env, update.callback_query)
+        : respondToLessonCommand(env, update?.message));
       return new Response(null, {status: 204});
     }
     if (!['/setup', '/test'].includes(path)) return new Response(null, {status: 404});
@@ -215,7 +258,7 @@ export default {
     const date = seoulDate.format(new Date());
     if (path === '/setup') {
       await telegram(env, 'setWebhook', {
-        url: `${workerUrl}/telegram`, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['callback_query']
+        url: `${workerUrl}/telegram`, secret_token: env.TELEGRAM_WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query']
       });
       return new Response(null, {status: 204});
     }

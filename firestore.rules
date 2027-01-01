@@ -20,8 +20,8 @@ service cloud.firestore {
     }
     match /lessons/{date} {
       allow get: if (request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1')
-        || (isTelegramSender() && (date == seoulDate(request.time + duration.value(9, 'h'))
-          || date == seoulDate(request.time + duration.value(33, 'h'))));
+        || (isTelegramSender() && date.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && int(date.replace('-', '')) <= int(seoulDate(request.time + duration.value(33, 'h')).replace('-', '')));
       allow list, write: if request.auth != null && request.auth.uid == '2cwy6sBC1pNvgCIxAOqnXBAVDcl1';
     }
     match /users/{userId}/data/reviews {
