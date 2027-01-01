@@ -116,9 +116,7 @@ function expressionSummary(heading, fields) {
 function dailyText(date, fields, preview = false) {
   const [, month, day] = date.split('-');
   const label = preview ? '내일 예습 · 표현 5개' : '오늘의 표현 5개';
-  const summary = expressionSummary(`${Number(month)}월 ${Number(day)}일 · ${label}`, fields);
-  if (!preview) return summary;
-  return `${summary}\n\n내일 예습 열기\n${new URL(`?tab=preview&date=${date}`, site).href}`;
+  return expressionSummary(`${Number(month)}월 ${Number(day)}일 · ${label}`, fields);
 }
 
 function expressionSections(detail, number) {
@@ -153,7 +151,13 @@ function expressionButton(date, number, label) {
 function detailButtons(date, fields) {
   const text = expressionSummary(`${date} · 표현 5개`, fields);
   const copy = text.length <= copyTextLimit ? {copy_text: {text}} : {callback_data: `copy:${date}`};
+  const today = seoulDate.format(new Date());
+  const tab = date < today ? 'history' : date > today ? 'preview' : 'review';
+  const studyLabel = {history: '수업 학습 바로가기', preview: '내일 예습 바로가기', review: '오늘 학습 바로가기'}[tab];
+  const studyUrl = new URL(`?tab=${tab}&date=${date}`, site).href;
   return {inline_keyboard: [[
+    {text: studyLabel, url: studyUrl}
+  ], [
     {text: '대화문 보기', callback_data: `dialog:${date}`},
     expressionDetailsButton(date)
   ], [

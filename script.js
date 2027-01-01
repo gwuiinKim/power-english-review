@@ -72,8 +72,14 @@
   const savedTab = readView(viewStorageKey);
   const linkParams = new URLSearchParams(window.location.search);
   const linkedTab = linkParams.get('tab');
-  const preferredTab = linkedTab === 'preview' && linkParams.get('date') === today ? 'review' : linkedTab ?? savedTab;
+  const linkedDate = linkParams.get('date');
+  const hasLinkedLesson = tabs.some(button => button.dataset.tab === linkedTab) && Object.hasOwn(lessons, linkedDate);
+  const datedTab = hasLinkedLesson && linkedDate <= tomorrow
+    ? linkedDate < today ? 'history' : linkedDate === today ? 'review' : 'preview'
+    : null;
+  const preferredTab = datedTab ?? (linkedTab === 'preview' && linkedDate === today ? 'review' : linkedTab) ?? savedTab;
   let activeTab = tabs.some(button => button.dataset.tab === preferredTab) ? preferredTab : 'review';
+  let linkedHistoryDate = datedTab === 'history' ? linkedDate : null;
   let historyOwner = null;
   let restoreRandom = null;
   let historyMonth = recentHistoryMonths[0];
@@ -138,6 +144,12 @@
   function restoreHistoryView(uid) {
     if (uid === historyOwner) return;
     historyOwner = uid;
+    if (linkedHistoryDate) {
+      historyMonth = linkedHistoryDate.slice(0, 7);
+      historyDate = linkedHistoryDate;
+      linkedHistoryDate = null;
+      return;
+    }
     const saved = readView(`${viewStorageKey}:${uid}`);
     const legacyMonth = saved?.scope === 'previous' ? saved.month : recentHistoryMonths[saved?.scope === 'last' ? 1 : 0];
     const month = saved?.selectedMonth ?? legacyMonth;
@@ -201,7 +213,7 @@
       return;
     }
     home.innerHTML = lessonCard(date, lesson, activeTab);
-    bindLessonActions(date, lesson);
+    bindLessonActions(date);
     document.getElementById('manualEpisodeForm')?.addEventListener('submit', saveManualEpisode);
     document.getElementById('weeklyReviewButton')?.addEventListener('click', () => {
       if (window.PE_SYNC?.user) restoreHistoryView(window.PE_SYNC.user.uid);
@@ -238,41 +250,76 @@
             <button class="btn lesson-outline" data-action="dialogOnly">대화문 보기</button>
           </div>
           <button class="btn lesson-outline solo-action" type="button" data-action="practice">문장 완성하기</button>
-          ${isReview ? '<button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>' : ''}
+          ${typeof navigator.share === 'function' ? '<button class="btn lesson-outline daily-copy" type="button" id="shareExpressions">공유하기</button>' : ''}
+          <button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>
           ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates(historyDetailPool).some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
           : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
     </section>`;
   }
 
-  function bindLessonActions(date, lesson) {
+  function bindLessonActions(date) {
     home.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => start(button.dataset.action, date, activeTab === 'history' ? historyDetailPool : 'month')));
     const copyButton = document.getElementById('copyExpressions');
-    if (copyButton) {
-      const prepareCopy = async () => {
-        copyButton.disabled = true;
-        copyButton.textContent = '표현을 불러오는 중…';
-        try {
-          await window.PE_SYNC.loadLesson(date);
-          if (!copyButton.isConnected) return;
-          copyButton.textContent = '표현 5개와 뜻 복사하기';
-        } catch (_) {
-          if (!copyButton.isConnected) return;
-          copyButton.textContent = '표현 불러오기 다시 시도';
-        } finally {
-          if (copyButton.isConnected) copyButton.disabled = false;
-        }
-      };
-      copyButton.addEventListener('click', () => {
-        if (Array.isArray(lessons[date]?.items)) copyExpressions(lessons[date]);
-        else prepareCopy();
+    if (!copyButton) return;
+    const shareButton = document.getElementById('shareExpressions');
+    const buttons = [copyButton, shareButton].filter(Boolean);
+    const labels = buttons.map(button => button.textContent);
+    const prepare = async () => {
+      buttons.forEach(button => {
+        button.disabled = true;
+        button.textContent = '표현을 불러오는 중…';
       });
-      if (!Array.isArray(lesson.items)) prepareCopy();
+      let loaded = false;
+      try {
+        await window.PE_SYNC.loadLesson(date);
+        loaded = true;
+      } catch (_) {}
+      buttons.forEach((button, index) => {
+        if (!button.isConnected) return;
+        button.disabled = false;
+        button.textContent = loaded ? labels[index] : '표현 불러오기 다시 시도';
+      });
+    };
+    copyButton.addEventListener('click', () => {
+      if (Array.isArray(lessons[date]?.items)) copyExpressions(lessons[date]);
+      else prepare();
+    });
+    shareButton?.addEventListener('click', () => {
+      if (Array.isArray(lessons[date]?.items)) shareExpressions(lessons[date]);
+      else prepare();
+    });
+    if (!Array.isArray(lessons[date]?.items)) prepare();
+  }
+
+  function expressionText(lesson) {
+    return lesson.items.map((item, index) => `${index + 1}. ${item.en} — ${item.ko}`).join('\n');
+  }
+
+  function lessonToast(message) {
+    document.getElementById('copyToast')?.remove();
+    const toast = document.createElement('div');
+    toast.id = 'copyToast'; toast.className = 'copy-toast'; toast.setAttribute('role', 'status');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2200);
+  }
+
+  async function shareExpressions(lesson) {
+    const payload = {text: expressionText(lesson)};
+    try {
+      if (navigator.canShare?.(payload) === false) {
+        lessonToast('이 브라우저에서는 복사 버튼을 이용해 주세요.');
+        return;
+      }
+      await navigator.share(payload);
+    } catch (error) {
+      if (error.name !== 'AbortError') lessonToast('공유할 수 없어요. 복사 버튼을 이용해 주세요.');
     }
   }
 
   async function copyExpressions(lesson) {
-    const content = lesson.items.map((item, index) => `${index + 1}. ${item.en} — ${item.ko}`).join('\n');
+    const content = expressionText(lesson);
     let copied = false;
     try {
       if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(content); copied = true; }
@@ -287,13 +334,7 @@
       try { copied = document.execCommand('copy'); } catch (_) {}
       field.remove();
     }
-    const existing = document.getElementById('copyToast');
-    if (existing) existing.remove();
-    const toast = document.createElement('div');
-    toast.id = 'copyToast'; toast.className = 'copy-toast'; toast.setAttribute('role', 'status');
-    toast.textContent = copied ? '복사되었습니다' : '복사할 수 없어요. 브라우저 권한을 확인해 주세요.';
-    document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 2200);
+    lessonToast(copied ? '복사되었습니다' : '복사할 수 없어요. 브라우저 권한을 확인해 주세요.');
   }
 
   function reviewCount(date) {
@@ -555,7 +596,7 @@
     home.innerHTML = lessonCard(date, lesson, 'history');
     document.getElementById('historyLessonBack').addEventListener('click', showHistoryList);
     document.getElementById('historyLessonRedraw')?.addEventListener('click', () => drawRandomLesson(historyDetailPool, date));
-    bindLessonActions(date, lesson);
+    bindLessonActions(date);
   }
   function showSavedSentences() {
     clearTimers();
