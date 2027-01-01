@@ -3,7 +3,7 @@ import {DurableObject} from 'cloudflare:workers';
 const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'});
 const seoulHour = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'});
 const tomorrowInSeoul = time => seoulDate.format(new Date(time + 24 * 60 * 60 * 1000));
-const site = 'https://gwuiinkim.github.io/power-english-review/?tab=review';
+const site = 'https://gwuiinkim.github.io/power-english-review/';
 const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev';
 const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
 const messageLimit = 3900;
@@ -94,33 +94,22 @@ function dailyText(date, fields, preview = false) {
   const [, month, day] = date.split('-');
   const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
   const label = preview ? '내일 예습 · 표현 5개' : '오늘의 표현 5개';
-  const link = preview ? new URL(`?tab=preview&date=${date}`, site).href : site;
-  const linkLabel = preview ? '내일 예습 열기' : '오늘 복습 열기';
-  return `${Number(month)}월 ${Number(day)}일 · ${label}\n\n${expressions}\n\n${linkLabel}\n${link}`;
+  const summary = `${Number(month)}월 ${Number(day)}일 · ${label}\n\n${expressions}`;
+  if (!preview) return summary;
+  return `${summary}\n\n내일 예습 열기\n${new URL(`?tab=preview&date=${date}`, site).href}`;
 }
 
-function detailSections(date, kind, fields) {
-  const [, month, day] = date.split('-');
-  const name = `${Number(month)}월 ${Number(day)}일`;
-  if (kind === 'dialog') {
-    const en = fields?.dialogEn?.stringValue;
-    const ko = fields?.dialogKo?.stringValue;
-    if (!validText(en) || !validText(ko)) return null;
-    return [`${name} · 대화문`, en.trim(), `한국어 해석\n${ko.trim()}`];
+function expressionSections(detail, number) {
+  const en = detail?.en?.stringValue;
+  if (!validText(en)) return null;
+  const ko = detail.ko?.stringValue?.trim();
+  const examples = detail.examples?.stringValue?.trim();
+  let explanation = (detail.explanation?.stringValue ?? '').replace(/^뜻:[ \t]*[^\n]*/gm, '').trim();
+  if (ko && (explanation === ko || explanation.startsWith(`${ko} `) || explanation.startsWith(`${ko}\n`))) {
+    explanation = explanation.slice(ko.length).trimStart();
   }
-  const details = list(fields, 'details').flatMap((detail, index) => {
-    const en = detail.en?.stringValue;
-    const ko = detail.ko?.stringValue?.trim();
-    const examples = detail.examples?.stringValue?.trim();
-    if (!validText(en)) return [];
-    let explanation = (detail.explanation?.stringValue ?? '').replace(/^뜻:[ \t]*[^\n]*/gm, '').trim();
-    if (ko && (explanation === ko || explanation.startsWith(`${ko} `) || explanation.startsWith(`${ko}\n`))) {
-      explanation = explanation.slice(ko.length).trimStart();
-    }
-    const heading = [`${index + 1}. ${en.trim()}`, ko ? `뜻: ${ko}` : ''].filter(Boolean).join('\n');
-    return [[heading, explanation ? `뜻과 사용법\n${explanation}` : '', examples ? `예문\n${examples}` : ''].filter(Boolean).join('\n\n')];
-  });
-  return details.length ? [`${name} · 표현 자세히 보기`, ...details] : null;
+  const heading = [`${number}. ${en.trim()}`, ko ? `뜻: ${ko}` : ''].filter(Boolean).join('\n');
+  return [heading, explanation ? `뜻과 사용법\n${explanation}` : '', examples ? `예문\n${examples}` : ''].filter(Boolean);
 }
 
 async function sendMessage(env, text, replyMarkup, {silent = false} = {}) {
@@ -135,6 +124,10 @@ function expressionDetailsButton(date) {
   return {text: '표현 자세히 보기', callback_data: `details:${date}`};
 }
 
+function expressionButton(date, number, label) {
+  return {text: label, callback_data: `detail:${date}:${number}`};
+}
+
 function detailButtons(date) {
   return {inline_keyboard: [[
     {text: '대화문 보기', callback_data: `dialog:${date}`},
@@ -142,13 +135,43 @@ function detailButtons(date) {
   ]]};
 }
 
+function lessonReply(date, kind, number, fields) {
+  const [, month, day] = date.split('-');
+  const name = `${Number(month)}월 ${Number(day)}일`;
+  if (kind === 'dialog' || kind === 'translation') {
+    const english = kind === 'dialog';
+    const body = fields?.[english ? 'dialogEn' : 'dialogKo']?.stringValue;
+    if (!validText(body)) return null;
+    const buttons = [expressionDetailsButton(date)];
+    if (english) buttons.unshift({text: '한국어 해석 보기', callback_data: `translation:${date}`});
+    return {sections: [`${name} · ${english ? '대화문' : '한국어 해석'}`, body.trim()], keyboard: [buttons]};
+  }
+  if (kind === 'detail') {
+    const details = list(fields, 'details').slice(0, 5);
+    const sections = expressionSections(details[number - 1], number);
+    if (!sections) return null;
+    const buttons = [{text: '다른 표현 고르기', callback_data: `details:${date}`}];
+    if (validText(details[number]?.en?.stringValue)) buttons.unshift(expressionButton(date, number + 1, '다음 표현'));
+    return {sections, keyboard: [buttons]};
+  }
+  const keyboard = list(fields, 'items').slice(0, 5).flatMap((item, index) => {
+    const en = item.en?.stringValue;
+    if (!validText(en)) return [];
+    const label = Array.from(en.trim().replace(/\s+/g, ' '));
+    const shortLabel = label.length > 42 ? `${label.slice(0, 41).join('')}…` : label.join('');
+    return [[expressionButton(date, index + 1, `${index + 1}. ${shortLabel}`)]];
+  });
+  return keyboard.length ? {sections: ['자세히 보고 싶은 표현을 골라 주세요.'], keyboard} : null;
+}
+
 async function respondToButton(env, callback) {
   const chatId = env.TELEGRAM_CHAT_ID;
   if (!chatId || typeof callback?.id !== 'string' || callback.message?.chat?.type !== 'private' ||
       String(callback.from?.id) !== chatId || String(callback.message.chat.id) !== chatId) return;
-  const match = /^(dialog|details|examples):(20\d{2}-\d{2}-\d{2})$/.exec(callback.data ?? '');
+  const match = /^(dialog|translation|details|examples|detail):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
   if (!match) return;
-  const [, kind, date] = match;
+  const [, kind, date, number] = match;
+  if ((kind === 'detail') !== Boolean(number)) return;
   const answer = extra => telegram(env, 'answerCallbackQuery', {callback_query_id: callback.id, ...extra});
   const now = Date.now();
   if (date !== seoulDate.format(new Date(now)) && date !== tomorrowInSeoul(now)) {
@@ -157,12 +180,13 @@ async function respondToButton(env, callback) {
   }
   await answer({text: '자료를 가져오고 있어요.'});
   try {
-    const fields = await readLesson(env, date, kind === 'dialog' ? ['dialogEn', 'dialogKo'] : ['details']);
-    const sections = detailSections(date, kind, fields);
-    const parts = messageParts(sections ?? ['오늘 수업의 이 자료는 아직 없어요.']);
+    const field = {dialog: 'dialogEn', translation: 'dialogKo', detail: 'details'}[kind] ?? 'items';
+    const fields = await readLesson(env, date, [field]);
+    const reply = lessonReply(date, kind, Number(number), fields);
+    const parts = messageParts(reply?.sections ?? ['해당 수업의 이 자료는 아직 없어요.']);
     for (const [index, part] of parts.entries()) {
-      const followUp = sections && kind === 'dialog' && index === parts.length - 1
-        ? {inline_keyboard: [[expressionDetailsButton(date)]]}
+      const followUp = reply?.keyboard && index === parts.length - 1
+        ? {inline_keyboard: reply.keyboard}
         : undefined;
       await sendMessage(env, part, followUp, {silent: true});
     }
