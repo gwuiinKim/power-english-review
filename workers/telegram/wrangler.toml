@@ -22,3 +22,7 @@ new_sqlite_classes = ["Delivery"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["KakaoAccount"]
+
+[[migrations]]
+tag = "v3"
+deleted_classes = ["KakaoAccount"]

@@ -307,9 +307,6 @@ export default {
   }
 };
 
-// Retain the deployed class until its stored authorization can be retired separately.
-export class KakaoAccount extends DurableObject {}
-
 export class Delivery extends DurableObject {
   sending = false;
 
