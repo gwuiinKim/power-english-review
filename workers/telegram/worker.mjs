@@ -11,6 +11,7 @@ const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-re
 const messageLimit = 3900;
 const validText = x => typeof x === 'string' && Boolean(x.trim());
 const lessonDatePattern = /^20\d{2}-\d{2}-\d{2}$/;
+const shortLessonDatePattern = /^\d{2}\.\d{2}\.\d{2}$/;
 
 function validLessonDate(date) {
   if (!lessonDatePattern.test(date)) return false;
@@ -73,17 +74,14 @@ function list(fields, key) {
   return (fields?.[key]?.arrayValue?.values ?? []).map(value => value.mapValue?.fields ?? {});
 }
 
-function splitLongText(text, limit) {
+function splitLongText(text) {
   const parts = [];
   let part = '';
-  const segmentSize = Math.min(1800, Math.floor(limit / 2));
-  const segments = new RegExp(`.{1,${segmentSize}}`, 'gu');
   for (const line of text.split('\n')) {
     // Telegram measures message length after parsing. Keep each part under its limit.
-    const lineParts = limit < messageLimit && line.length <= limit ? [line] : line.match(segments) ?? [''];
-    for (const segment of lineParts) {
+    for (const segment of line.match(/.{1,1800}/gu) ?? ['']) {
       const joined = part ? `${part}\n${segment}` : segment;
-      if (joined.length > limit) { parts.push(part); part = segment; }
+      if (joined.length > messageLimit) { parts.push(part); part = segment; }
       else part = joined;
     }
   }
@@ -91,13 +89,13 @@ function splitLongText(text, limit) {
   return parts;
 }
 
-function messageParts(sections, limit = messageLimit) {
+function messageParts(sections) {
   const parts = [];
   let part = '';
   for (const section of sections) {
-    for (const block of section.length > limit ? splitLongText(section, limit) : [section]) {
+    for (const block of section.length > messageLimit ? splitLongText(section) : [section]) {
       const joined = part ? `${part}\n\n${block}` : block;
-      if (joined.length > limit) { parts.push(part); part = block; }
+      if (joined.length > messageLimit) { parts.push(part); part = block; }
       else part = joined;
     }
   }
@@ -105,11 +103,15 @@ function messageParts(sections, limit = messageLimit) {
   return parts;
 }
 
-function expressionSummary(heading, fields, separator = '\n\n') {
+function expressionPairs(fields) {
   const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
   if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
-  const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
-  return `${heading}${separator}${expressions}`;
+  return items.map(([en, ko]) => [en.trim(), ko.trim()]);
+}
+
+function expressionSummary(heading, fields) {
+  const expressions = expressionPairs(fields).map(([en, ko], index) => `${index + 1}. ${en} — ${ko}`).join('\n');
+  return `${heading}\n\n${expressions}`;
 }
 
 function dailyText(date, fields, preview = false) {
@@ -164,10 +166,15 @@ function kakaoAccount(env) {
 
 async function sendKakaoLesson(env, date) {
   const fields = await readLesson(env, date, ['items']);
-  if (!fields) return {status: 'missing', sent: 0};
-  const text = expressionSummary(`${date} · 표현 5개`, fields, '\n');
-  const lessonUrl = new URL(`share.html?date=${date}`, site).href;
-  return kakaoAccount(env).send(messageParts([text], 200), lessonUrl);
+  if (!fields) return 'missing';
+  const shortDate = date.slice(2).replaceAll('-', '.');
+  const args = {header: `${shortDate} · 표현 5개`};
+  expressionPairs(fields).forEach(([en, ko], index) => {
+    const number = index + 1;
+    args[`en${number}`] = `${number}. ${en}`;
+    args[`ko${number}`] = ko;
+  });
+  return kakaoAccount(env).send(args);
 }
 
 async function sendKakaoConnection(env, url) {
@@ -186,16 +193,15 @@ async function respondToKakaoButton(env, date, answer) {
       return;
     }
     const result = await sendKakaoLesson(env, date);
-    if (result.status === 'sent' || result.status === 'busy') return;
-    if (result.status === 'reconnect' && !result.sent) {
+    if (result === 'sent' || result === 'busy') return;
+    if (result === 'reconnect') {
       const link = await account.connectionUrl(date, kakaoRedirect);
       if (link) {
         await sendKakaoConnection(env, link);
         return;
       }
     }
-    const message = result.status === 'missing' ? `${date} 수업 자료가 없어요.`
-      : result.sent ? '표현 메시지 일부만 전송됐어요. 카카오톡에서 수신 내역을 확인해 주세요.'
+    const message = result === 'missing' ? `${date} 수업 자료가 없어요.`
       : '카카오톡으로 보내지 못했어요. 잠시 후 다시 눌러 주세요.';
     await sendMessage(env, message, undefined, {silent: true});
   } catch (error) {
@@ -212,11 +218,10 @@ async function finishKakaoConnection(env, url) {
     const date = await kakaoAccount(env).completeLink(url.searchParams.get('state'), url.searchParams.get('code'), kakaoRedirect);
     if (date) {
       const result = await sendKakaoLesson(env, date);
-      if (result.status === 'sent') {
+      if (result === 'sent') {
         message = `카카오 연결 완료. ${date} 표현 5개를 나와의 채팅으로 보냈어요. 이제 텔레그램에서 버튼만 누르면 됩니다.`;
       } else {
-        message = result.sent ? '카카오 연결을 완료했어요. 카카오톡에서 전송된 내용을 확인해 주세요.'
-          : '카카오 연결을 완료했어요. 수업을 보내려면 텔레그램에서 버튼을 다시 눌러 주세요.';
+        message = '카카오 연결을 완료했어요. 수업을 보내려면 텔레그램에서 버튼을 다시 눌러 주세요.';
       }
       status = 200;
     }
@@ -228,10 +233,11 @@ async function finishKakaoConnection(env, url) {
 
 async function respondToLessonCommand(env, message) {
   if (!isOwnerChat(env, message?.from, message?.chat) || typeof message.text !== 'string') return;
-  const [command, date, ...extra] = message.text.trim().split(/\s+/);
+  const [command, input = '', ...extra] = message.text.trim().split(/\s+/);
   if (command !== '/lesson') return;
-  if (!date || extra.length || !validLessonDate(date)) {
-    await sendMessage(env, '받을 수업 날짜를 입력해 주세요. 예: /lesson 2026-12-31');
+  const date = shortLessonDatePattern.test(input) ? `20${input.replaceAll('.', '-')}` : input;
+  if (extra.length || !validLessonDate(date)) {
+    await sendMessage(env, '받을 수업 날짜를 입력해 주세요. 예: /lesson 26.12.31');
     return;
   }
   if (date > tomorrowInSeoul(Date.now())) {

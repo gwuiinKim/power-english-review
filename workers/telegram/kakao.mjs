@@ -1,7 +1,7 @@
 import {DurableObject} from 'cloudflare:workers';
 
 const tokenUrl = 'https://kauth.kakao.com/oauth/token';
-const memoUrl = 'https://kapi.kakao.com/v2/api/talk/memo/default/send';
+const memoUrl = 'https://kapi.kakao.com/v2/api/talk/memo/send';
 const linkExpiry = 10 * 60 * 1000;
 const tokenMargin = 60 * 1000;
 
@@ -35,16 +35,11 @@ function tokensFrom(data, previous) {
   };
 }
 
-async function sendMemo(accessToken, text, lessonUrl) {
+async function sendMemo(accessToken, templateId, args) {
   const response = await fetch(memoUrl, {
     method: 'POST',
     headers: {Authorization: `Bearer ${accessToken}`},
-    body: new URLSearchParams({template_object: JSON.stringify({
-      object_type: 'text',
-      text,
-      link: {web_url: lessonUrl, mobile_web_url: lessonUrl},
-      button_title: '표현 5개 다시 보기'
-    })}),
+    body: new URLSearchParams({template_id: templateId, template_args: JSON.stringify(args)}),
     signal: AbortSignal.timeout(8_000)
   });
   const result = await response.json();
@@ -94,30 +89,26 @@ export class KakaoAccount extends DurableObject {
     return tokens;
   }
 
-  async send(parts, lessonUrl) {
-    if (this.sending) return {status: 'busy', sent: 0};
+  async send(args) {
+    if (this.sending) return 'busy';
     this.sending = true;
-    let sent = 0;
     try {
+      const templateId = this.env.KAKAO_MEMO_TEMPLATE_ID;
+      if (!/^\d+$/.test(templateId ?? '')) throw new Error('Kakao memo template is not configured.');
       let tokens = await this.ctx.storage.get('tokens');
       if (tokens && tokens.expiresAt <= Date.now() + tokenMargin) tokens = await this.refresh(tokens);
-      if (!tokens) return {status: 'reconnect', sent};
-      for (const part of parts) {
-        let result = await sendMemo(tokens.accessToken, part, lessonUrl);
-        if (result === 'expired') {
-          tokens = await this.refresh(tokens);
-          result = tokens ? await sendMemo(tokens.accessToken, part, lessonUrl) : 'reconnect';
-        }
-        if (result !== 'sent') {
-          await this.ctx.storage.delete('tokens');
-          return {status: 'reconnect', sent};
-        }
-        sent += 1;
+      if (!tokens) return 'reconnect';
+      let result = await sendMemo(tokens.accessToken, templateId, args);
+      if (result === 'expired') {
+        tokens = await this.refresh(tokens);
+        result = tokens ? await sendMemo(tokens.accessToken, templateId, args) : 'reconnect';
       }
-      return {status: 'sent', sent};
+      if (result === 'sent') return result;
+      await this.ctx.storage.delete('tokens');
+      return 'reconnect';
     } catch (error) {
       console.error('Kakao memo:', error.message);
-      return {status: 'failed', sent};
+      return 'failed';
     } finally {
       this.sending = false;
     }
