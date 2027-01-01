@@ -1,10 +1,12 @@
 import {DurableObject} from 'cloudflare:workers';
+export {KakaoAccount} from './kakao.mjs';
 
 const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'});
 const seoulHour = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'});
 const tomorrowInSeoul = time => seoulDate.format(new Date(time + 24 * 60 * 60 * 1000));
 const site = 'https://gwuiinkim.github.io/power-english-review/';
 const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev';
+const kakaoRedirect = `${workerUrl}/kakao/callback`;
 const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
 const messageLimit = 3900;
 const validText = x => typeof x === 'string' && Boolean(x.trim());
@@ -71,14 +73,17 @@ function list(fields, key) {
   return (fields?.[key]?.arrayValue?.values ?? []).map(value => value.mapValue?.fields ?? {});
 }
 
-function splitLongText(text) {
+function splitLongText(text, limit) {
   const parts = [];
   let part = '';
+  const segmentSize = Math.min(1800, Math.floor(limit / 2));
+  const segments = new RegExp(`.{1,${segmentSize}}`, 'gu');
   for (const line of text.split('\n')) {
     // Telegram measures message length after parsing. Keep each part under its limit.
-    for (const segment of line.match(/.{1,1800}/gu) ?? ['']) {
+    const lineParts = limit < messageLimit && line.length <= limit ? [line] : line.match(segments) ?? [''];
+    for (const segment of lineParts) {
       const joined = part ? `${part}\n${segment}` : segment;
-      if (joined.length > messageLimit) { parts.push(part); part = segment; }
+      if (joined.length > limit) { parts.push(part); part = segment; }
       else part = joined;
     }
   }
@@ -86,13 +91,13 @@ function splitLongText(text) {
   return parts;
 }
 
-function messageParts(sections) {
+function messageParts(sections, limit = messageLimit) {
   const parts = [];
   let part = '';
   for (const section of sections) {
-    for (const block of section.length > messageLimit ? splitLongText(section) : [section]) {
+    for (const block of section.length > limit ? splitLongText(section, limit) : [section]) {
       const joined = part ? `${part}\n\n${block}` : block;
-      if (joined.length > messageLimit) { parts.push(part); part = block; }
+      if (joined.length > limit) { parts.push(part); part = block; }
       else part = joined;
     }
   }
@@ -100,11 +105,11 @@ function messageParts(sections) {
   return parts;
 }
 
-function expressionSummary(heading, fields) {
+function expressionSummary(heading, fields, separator = '\n\n') {
   const items = list(fields, 'items').map(item => [item.en?.stringValue, item.ko?.stringValue]);
   if (items.length !== 5 || !items.every(pair => pair.every(validText))) throw new Error('Lesson does not contain five expression pairs.');
   const expressions = items.map(([en, ko], index) => `${index + 1}. ${en.trim()} — ${ko.trim()}`).join('\n');
-  return `${heading}\n\n${expressions}`;
+  return `${heading}${separator}${expressions}`;
 }
 
 function dailyText(date, fields, preview = false) {
@@ -149,8 +154,76 @@ function detailButtons(date) {
     {text: '대화문 보기', callback_data: `dialog:${date}`},
     expressionDetailsButton(date)
   ], [
-    {text: '카카오톡으로 보내기', url: new URL(`share.html?date=${date}`, site).href}
+    {text: '카카오톡으로 보내기', callback_data: `kakao:${date}`}
   ]]};
+}
+
+function kakaoAccount(env) {
+  return env.KAKAO_ACCOUNT.getByName(env.TELEGRAM_CHAT_ID);
+}
+
+async function sendKakaoLesson(env, date) {
+  const fields = await readLesson(env, date, ['items']);
+  if (!fields) return {status: 'missing', sent: 0};
+  const text = expressionSummary(`${date} · 표현 5개`, fields, '\n');
+  const lessonUrl = new URL(`share.html?date=${date}`, site).href;
+  return kakaoAccount(env).send(messageParts([text], 200), lessonUrl);
+}
+
+async function sendKakaoConnection(env, url) {
+  await sendMessage(env, '처음 한 번만 카카오를 연결해 주세요. 동의하면 방금 고른 수업을 나와의 채팅에 보냅니다.', {
+    inline_keyboard: [[{text: '카카오 계정 연결', url}]]
+  }, {silent: true});
+}
+
+async function respondToKakaoButton(env, date, answer) {
+  await answer({text: '카카오톡 나와의 채팅으로 보내는 중이에요.'});
+  try {
+    const account = kakaoAccount(env);
+    const connection = await account.connectionUrl(date, kakaoRedirect);
+    if (connection) {
+      await sendKakaoConnection(env, connection);
+      return;
+    }
+    const result = await sendKakaoLesson(env, date);
+    if (result.status === 'sent' || result.status === 'busy') return;
+    if (result.status === 'reconnect' && !result.sent) {
+      const link = await account.connectionUrl(date, kakaoRedirect);
+      if (link) {
+        await sendKakaoConnection(env, link);
+        return;
+      }
+    }
+    const message = result.status === 'missing' ? `${date} 수업 자료가 없어요.`
+      : result.sent ? '표현 메시지 일부만 전송됐어요. 카카오톡에서 수신 내역을 확인해 주세요.'
+      : '카카오톡으로 보내지 못했어요. 잠시 후 다시 눌러 주세요.';
+    await sendMessage(env, message, undefined, {silent: true});
+  } catch (error) {
+    console.error('Kakao button:', error.message);
+    await sendMessage(env, '카카오톡으로 보내지 못했어요. 잠시 후 다시 눌러 주세요.', undefined, {silent: true});
+  }
+}
+
+async function finishKakaoConnection(env, url) {
+  const headers = {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'};
+  let message = '카카오 연결을 완료하지 못했어요. 텔레그램에서 카카오톡으로 보내기를 다시 눌러 주세요.';
+  let status = 400;
+  try {
+    const date = await kakaoAccount(env).completeLink(url.searchParams.get('state'), url.searchParams.get('code'), kakaoRedirect);
+    if (date) {
+      const result = await sendKakaoLesson(env, date);
+      if (result.status === 'sent') {
+        message = `카카오 연결 완료. ${date} 표현 5개를 나와의 채팅으로 보냈어요. 이제 텔레그램에서 버튼만 누르면 됩니다.`;
+      } else {
+        message = result.sent ? '카카오 연결을 완료했어요. 카카오톡에서 전송된 내용을 확인해 주세요.'
+          : '카카오 연결을 완료했어요. 수업을 보내려면 텔레그램에서 버튼을 다시 눌러 주세요.';
+      }
+      status = 200;
+    }
+  } catch (error) {
+    console.error('Kakao connection:', error.message);
+  }
+  return new Response(message, {status, headers});
 }
 
 async function respondToLessonCommand(env, message) {
@@ -210,7 +283,7 @@ function lessonReply(date, kind, number, fields) {
 
 async function respondToButton(env, callback) {
   if (typeof callback?.id !== 'string' || !isOwnerChat(env, callback.from, callback.message?.chat)) return;
-  const match = /^(dialog|translation|details|examples|detail):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
+  const match = /^(dialog|translation|details|examples|detail|kakao):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
   if (!match) return;
   const [, kind, date, number] = match;
   if (!validLessonDate(date) || (kind === 'detail') !== Boolean(number)) return;
@@ -219,6 +292,7 @@ async function respondToButton(env, callback) {
     await answer({text: '이 수업은 아직 열리지 않았어요.'});
     return;
   }
+  if (kind === 'kakao') return respondToKakaoButton(env, date, answer);
   await answer({text: '자료를 가져오고 있어요.'});
   try {
     const field = {dialog: 'dialogEn', translation: 'dialogKo', detail: 'details'}[kind] ?? 'items';
@@ -239,8 +313,10 @@ async function respondToButton(env, callback) {
 
 export default {
   async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (request.method === 'GET' && url.pathname === '/kakao/callback') return finishKakaoConnection(env, url);
     if (request.method !== 'POST') return new Response(null, {status: 405});
-    const path = new URL(request.url).pathname;
+    const path = url.pathname;
     if (path === '/telegram') {
       if (!matchesSecret(request.headers.get('X-Telegram-Bot-Api-Secret-Token'), env.TELEGRAM_WEBHOOK_SECRET)) {
         return new Response(null, {status: 401});

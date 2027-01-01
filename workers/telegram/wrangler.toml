@@ -15,6 +15,14 @@ head_sampling_rate = 1
 name = "DELIVERY"
 class_name = "Delivery"
 
+[[durable_objects.bindings]]
+name = "KAKAO_ACCOUNT"
+class_name = "KakaoAccount"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Delivery"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["KakaoAccount"]
