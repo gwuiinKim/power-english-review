@@ -1309,5 +1309,135 @@ window.POWER_ENGLISH_CATALOG = {
     "topic": "Flu Season: Lauren’s Turn",
     "topicKo": "독감 시즌: 로렌의 차례",
     "version": "e64871a7f4c60217"
+  },
+  "2027-01-01": {
+    "topic": "CES Trip: The First Ones Here",
+    "topicKo": "CES 출장: 제일 먼저 도착",
+    "version": "ed81dfcf48f66232"
+  },
+  "2027-01-02": {
+    "topic": "2026 Word of the Year: “Maxxing”",
+    "topicKo": "2026년 올해의 단어: ‘맥싱’",
+    "version": "e6cd99efc37bdcba"
+  },
+  "2027-01-04": {
+    "topic": "Fine Dining: Getting a Table",
+    "topicKo": "파인 다이닝: 자리 예약하기",
+    "version": "c0ee3dc2935e6900"
+  },
+  "2027-01-05": {
+    "topic": "New Year Around the World: Twelve Grapes in Madrid",
+    "topicKo": "세계 각국의 새해맞이: 마드리드의 열두 알 포도",
+    "version": "bc1dc191324ce013"
+  },
+  "2027-01-06": {
+    "topic": "Kindergarten: Lottery Results",
+    "topicKo": "유치원: 추첨 결과",
+    "version": "60b5082f15f22c7e"
+  },
+  "2027-01-07": {
+    "topic": "Dance Class: Signing Up",
+    "topicKo": "댄스 수업: 수강 신청",
+    "version": "7365288b42d92f2c"
+  },
+  "2027-01-08": {
+    "topic": "CES Trip: The First Visitor",
+    "topicKo": "CES 출장: 첫 방문객",
+    "version": "598c8f7eba33c9a9"
+  },
+  "2027-01-09": {
+    "topic": "AI Smart Glasses",
+    "topicKo": "AI 스마트 안경",
+    "version": "089c16bd10436d6a"
+  },
+  "2027-01-11": {
+    "topic": "Fine Dining: Which Fork Do I Use?",
+    "topicKo": "파인 다이닝: 어떤 포크를 써야 할까?",
+    "version": "d72ab62d3357fc36"
+  },
+  "2027-01-12": {
+    "topic": "New Year Around the World: White Clothes in Rio",
+    "topicKo": "세계 각국의 새해맞이: 리우의 흰옷",
+    "version": "cd917f8886a0b192"
+  },
+  "2027-01-13": {
+    "topic": "Kindergarten: Visiting Another School",
+    "topicKo": "유치원: 다른 유치원에 가 보기",
+    "version": "3206cc30dac44310"
+  },
+  "2027-01-14": {
+    "topic": "Dance Class: The First Lesson",
+    "topicKo": "댄스 수업: 첫 수업",
+    "version": "c46352f004ca2ad3"
+  },
+  "2027-01-15": {
+    "topic": "CES Trip: Focus on the Filter",
+    "topicKo": "CES 출장: 필터에 집중",
+    "version": "249e360acea62dde"
+  },
+  "2027-01-16": {
+    "topic": "Nature Eases Loneliness",
+    "topicKo": "자연이 외로움을 덜어 준다",
+    "version": "0ba17aa9a305fade"
+  },
+  "2027-01-18": {
+    "topic": "Fine Dining: The Surprise Course",
+    "topicKo": "파인 다이닝: 의외의 코스 요리",
+    "version": "239af95289b694b9"
+  },
+  "2027-01-19": {
+    "topic": "New Year Around the World: The Ball Drop in New York",
+    "topicKo": "세계 각국의 새해맞이: 뉴욕의 볼 드롭",
+    "version": "3a92a939acd7259a"
+  },
+  "2027-01-20": {
+    "topic": "Kindergarten: The Deposit Deadline",
+    "topicKo": "유치원: 보증금 마감",
+    "version": "25fcee6be825396f"
+  },
+  "2027-01-21": {
+    "topic": "Dance Class: Almost Giving Up",
+    "topicKo": "댄스 수업: 포기할 뻔한 위기",
+    "version": "f436c34e1f18316b"
+  },
+  "2027-01-22": {
+    "topic": "CES Trip: A Buyer from Germany",
+    "topicKo": "CES 출장: 독일에서 온 바이어",
+    "version": "37fdcc41356442dd"
+  },
+  "2027-01-23": {
+    "topic": "Appliance Subscriptions on the Rise",
+    "topicKo": "가전 구독 서비스의 부상",
+    "version": "0032b91990974335"
+  },
+  "2027-01-25": {
+    "topic": "Fine Dining: A Sweet Ending",
+    "topicKo": "파인 다이닝: 달콤한 마무리",
+    "version": "bccdf164dd31430b"
+  },
+  "2027-01-26": {
+    "topic": "New Year Around the World: Hogmanay in Edinburgh",
+    "topicKo": "세계 각국의 새해맞이: 에든버러의 호그머네이",
+    "version": "95f698d5f41ea092"
+  },
+  "2027-01-27": {
+    "topic": "Kindergarten: The Decision",
+    "topicKo": "유치원: 결정의 순간",
+    "version": "97b3d39eb897fea7"
+  },
+  "2027-01-28": {
+    "topic": "Dance Class: The Full Routine",
+    "topicKo": "댄스 수업: 전체 안무",
+    "version": "93248028ff863aca"
+  },
+  "2027-01-29": {
+    "topic": "CES Trip: Not a Done Deal",
+    "topicKo": "CES 출장: 아직 성사되지 않은 거래",
+    "version": "26f95cc0610c2185"
+  },
+  "2027-01-30": {
+    "topic": "The Benefits of Being Single",
+    "topicKo": "싱글로 지내는 것의 장점",
+    "version": "68fcde1ce26ab592"
   }
 };
