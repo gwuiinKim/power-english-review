@@ -17,7 +17,7 @@
   let messageText = '';
 
   function shareText(items) {
-    const format = entries => `${title}\n\n${entries.map((entry, i) => `${i + 1}. ${entry}`).join('\n')}`;
+    const format = entries => `${title}\n${entries.map((entry, i) => `${i + 1}. ${entry}`).join('\n')}`;
     const bilingual = format(items.map(({en, ko}) => `${en} — ${ko}`));
     if (bilingual.length <= 200) return bilingual;
     const english = items.map(({en}) => en);
