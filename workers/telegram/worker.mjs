@@ -1,14 +1,13 @@
 import {DurableObject} from 'cloudflare:workers';
-export {KakaoAccount} from './kakao.mjs';
 
 const seoulDate = new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'});
 const seoulHour = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Seoul', hour: '2-digit', hourCycle: 'h23'});
 const tomorrowInSeoul = time => seoulDate.format(new Date(time + 24 * 60 * 60 * 1000));
 const site = 'https://gwuiinkim.github.io/power-english-review/';
 const workerUrl = 'https://power-english-telegram.investor-gwuiinkim.workers.dev';
-const kakaoRedirect = `${workerUrl}/kakao/callback`;
 const firestore = 'https://firestore.googleapis.com/v1/projects/power-english-review/databases/(default)/documents';
 const messageLimit = 3900;
+const copyTextLimit = 256;
 const validText = x => typeof x === 'string' && Boolean(x.trim());
 const lessonDatePattern = /^20\d{2}-\d{2}-\d{2}$/;
 const shortLessonDatePattern = /^\d{2}\.\d{2}\.\d{2}$/;
@@ -135,11 +134,11 @@ function expressionSections(detail, number) {
   return [heading, explanation ? `뜻과 사용법\n${explanation}` : '', examples ? `예문\n${examples}` : ''].filter(Boolean);
 }
 
-async function sendMessage(env, text, replyMarkup, {silent = false} = {}) {
+async function sendMessage(env, text, replyMarkup, {silent = false, entities} = {}) {
   const chatId = env.TELEGRAM_CHAT_ID;
   if (!/^\d+$/.test(chatId ?? '')) throw new Error('Telegram recipient is not configured.');
   await telegram(env, 'sendMessage', {
-    chat_id: chatId, text, link_preview_options: {is_disabled: true}, reply_markup: replyMarkup, disable_notification: silent
+    chat_id: chatId, text, entities, link_preview_options: {is_disabled: true}, reply_markup: replyMarkup, disable_notification: silent
   });
 }
 
@@ -151,84 +150,15 @@ function expressionButton(date, number, label) {
   return {text: label, callback_data: `detail:${date}:${number}`};
 }
 
-function detailButtons(date) {
+function detailButtons(date, fields) {
+  const text = expressionSummary(`${date} · 표현 5개`, fields);
+  const copy = text.length <= copyTextLimit ? {copy_text: {text}} : {callback_data: `copy:${date}`};
   return {inline_keyboard: [[
     {text: '대화문 보기', callback_data: `dialog:${date}`},
     expressionDetailsButton(date)
   ], [
-    {text: '카카오톡으로 보내기', callback_data: `kakao:${date}`}
+    {text: '클립보드로 복사하기', ...copy}
   ]]};
-}
-
-function kakaoAccount(env) {
-  return env.KAKAO_ACCOUNT.getByName(env.TELEGRAM_CHAT_ID);
-}
-
-async function sendKakaoLesson(env, date) {
-  const fields = await readLesson(env, date, ['items']);
-  if (!fields) return 'missing';
-  const shortDate = date.slice(2).replaceAll('-', '.');
-  const args = {header: `${shortDate} · 표현 5개`};
-  expressionPairs(fields).forEach(([en, ko], index) => {
-    const number = index + 1;
-    args[`en${number}`] = `${number}. ${en}`;
-    args[`ko${number}`] = ko;
-  });
-  return kakaoAccount(env).send(args);
-}
-
-async function sendKakaoConnection(env, url) {
-  await sendMessage(env, '처음 한 번만 카카오를 연결해 주세요. 동의하면 방금 고른 수업을 나와의 채팅에 보냅니다.', {
-    inline_keyboard: [[{text: '카카오 계정 연결', url}]]
-  }, {silent: true});
-}
-
-async function respondToKakaoButton(env, date, answer) {
-  await answer({text: '카카오톡 나와의 채팅으로 보내는 중이에요.'});
-  try {
-    const account = kakaoAccount(env);
-    const connection = await account.connectionUrl(date, kakaoRedirect);
-    if (connection) {
-      await sendKakaoConnection(env, connection);
-      return;
-    }
-    const result = await sendKakaoLesson(env, date);
-    if (result === 'sent' || result === 'busy') return;
-    if (result === 'reconnect') {
-      const link = await account.connectionUrl(date, kakaoRedirect);
-      if (link) {
-        await sendKakaoConnection(env, link);
-        return;
-      }
-    }
-    const message = result === 'missing' ? `${date} 수업 자료가 없어요.`
-      : '카카오톡으로 보내지 못했어요. 잠시 후 다시 눌러 주세요.';
-    await sendMessage(env, message, undefined, {silent: true});
-  } catch (error) {
-    console.error('Kakao button:', error.message);
-    await sendMessage(env, '카카오톡으로 보내지 못했어요. 잠시 후 다시 눌러 주세요.', undefined, {silent: true});
-  }
-}
-
-async function finishKakaoConnection(env, url) {
-  const headers = {'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'};
-  let message = '카카오 연결을 완료하지 못했어요. 텔레그램에서 카카오톡으로 보내기를 다시 눌러 주세요.';
-  let status = 400;
-  try {
-    const date = await kakaoAccount(env).completeLink(url.searchParams.get('state'), url.searchParams.get('code'), kakaoRedirect);
-    if (date) {
-      const result = await sendKakaoLesson(env, date);
-      if (result === 'sent') {
-        message = `카카오 연결 완료. ${date} 표현 5개를 나와의 채팅으로 보냈어요. 이제 텔레그램에서 버튼만 누르면 됩니다.`;
-      } else {
-        message = '카카오 연결을 완료했어요. 수업을 보내려면 텔레그램에서 버튼을 다시 눌러 주세요.';
-      }
-      status = 200;
-    }
-  } catch (error) {
-    console.error('Kakao connection:', error.message);
-  }
-  return new Response(message, {status, headers});
 }
 
 async function respondToLessonCommand(env, message) {
@@ -251,7 +181,7 @@ async function respondToLessonCommand(env, message) {
       await sendMessage(env, `${date} 수업 자료가 아직 없어요.`);
       return;
     }
-    await sendMessage(env, expressionSummary(`${date} · 표현 5개`, fields), detailButtons(date));
+    await sendMessage(env, expressionSummary(`${date} · 표현 5개`, fields), detailButtons(date, fields));
   } catch (error) {
     console.error(error.message);
     await sendMessage(env, '수업 자료를 가져오지 못했어요. 잠시 후 같은 명령을 다시 보내 주세요.');
@@ -289,7 +219,7 @@ function lessonReply(date, kind, number, fields) {
 
 async function respondToButton(env, callback) {
   if (typeof callback?.id !== 'string' || !isOwnerChat(env, callback.from, callback.message?.chat)) return;
-  const match = /^(dialog|translation|details|examples|detail|kakao):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
+  const match = /^(dialog|translation|details|examples|detail|copy|kakao):(20\d{2}-\d{2}-\d{2})(?::([1-5]))?$/.exec(callback.data ?? '');
   if (!match) return;
   const [, kind, date, number] = match;
   if (!validLessonDate(date) || (kind === 'detail') !== Boolean(number)) return;
@@ -298,11 +228,27 @@ async function respondToButton(env, callback) {
     await answer({text: '이 수업은 아직 열리지 않았어요.'});
     return;
   }
-  if (kind === 'kakao') return respondToKakaoButton(env, date, answer);
-  await answer({text: '자료를 가져오고 있어요.'});
+  await answer({text: kind === 'kakao' ? '기존 버튼을 복사 버튼으로 바꾸고 있어요.' : '자료를 가져오고 있어요.'});
   try {
     const field = {dialog: 'dialogEn', translation: 'dialogKo', detail: 'details'}[kind] ?? 'items';
     const fields = await readLesson(env, date, [field]);
+    if ((kind === 'kakao' || kind === 'copy') && !fields) {
+      await sendMessage(env, '해당 수업의 표현을 찾을 수 없어요.', undefined, {silent: true});
+      return;
+    }
+    if (kind === 'kakao') {
+      await telegram(env, 'editMessageReplyMarkup', {
+        chat_id: env.TELEGRAM_CHAT_ID, message_id: callback.message.message_id, reply_markup: detailButtons(date, fields)
+      });
+      return;
+    }
+    if (kind === 'copy') {
+      const text = expressionSummary(`${date} · 표현 5개`, fields);
+      for (const part of messageParts([text])) {
+        await sendMessage(env, part, undefined, {silent: true, entities: [{type: 'pre', offset: 0, length: part.length}]});
+      }
+      return;
+    }
     const reply = lessonReply(date, kind, Number(number), fields);
     const parts = messageParts(reply?.sections ?? ['해당 수업의 이 자료는 아직 없어요.']);
     for (const [index, part] of parts.entries()) {
@@ -320,7 +266,6 @@ async function respondToButton(env, callback) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method === 'GET' && url.pathname === '/kakao/callback') return finishKakaoConnection(env, url);
     if (request.method !== 'POST') return new Response(null, {status: 405});
     const path = url.pathname;
     if (path === '/telegram') {
@@ -346,7 +291,7 @@ export default {
     }
     const fields = await readLesson(env, date, ['items']);
     if (!fields) return new Response(null, {status: 404});
-    await sendMessage(env, `연결 테스트\n\n${dailyText(date, fields)}`, detailButtons(date));
+    await sendMessage(env, `연결 테스트\n\n${dailyText(date, fields)}`, detailButtons(date, fields));
     return new Response(null, {status: 204});
   },
   async scheduled(event, env) {
@@ -374,7 +319,7 @@ export class Delivery extends DurableObject {
       if (previousDate && previousDate >= date) return 'already-sent';
       const fields = await readLesson(this.env, date, ['items']);
       if (!fields) return 'no-lesson';
-      await sendMessage(this.env, dailyText(date, fields, preview), detailButtons(date));
+      await sendMessage(this.env, dailyText(date, fields, preview), detailButtons(date, fields));
       await this.ctx.storage.put(key, date);
       return 'sent';
     } finally {

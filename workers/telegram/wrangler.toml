@@ -3,9 +3,6 @@ main = "worker.mjs"
 compatibility_date = "2026-12-01"
 preview_urls = false
 
-[vars]
-KAKAO_MEMO_TEMPLATE_ID = "140661"
-
 [triggers]
 # 06:00 review Monday–Saturday and 21:00 preview Sunday–Friday in Seoul.
 crons = ["0 21 * * SUN-FRI", "0 12 * * SUN-FRI"]
@@ -18,10 +15,6 @@ head_sampling_rate = 1
 name = "DELIVERY"
 class_name = "Delivery"
 
-[[durable_objects.bindings]]
-name = "KAKAO_ACCOUNT"
-class_name = "KakaoAccount"
-
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Delivery"]
@@ -29,3 +22,7 @@ new_sqlite_classes = ["Delivery"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["KakaoAccount"]
+
+[[migrations]]
+tag = "v3"
+deleted_classes = ["KakaoAccount"]
