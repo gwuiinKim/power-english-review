@@ -235,11 +235,13 @@
     const isHistory = mode === 'history';
     const isReview = mode !== 'preview';
     const modeLabel = isHistory ? '지난 수업' : isReview ? '오늘 복습' : '내일 예습';
+    const sundayPreview = !isReview && new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
+    const missingTitle = sundayPreview ? '일요일에는 수업이 없어요.' : '아직 준비된 자료가 없어요';
     const showCounts = lesson && isReview && window.PE_SYNC?.user;
     const dateLine = lessonDateLine(date, showCounts);
     return `<section class="lesson-card daily-lesson${isHistory ? ' history-lesson-page' : ''}">
       ${isHistory ? `<div class="game-top">${dateLine}<button class="text-button random-back" type="button" id="historyLessonBack"><span aria-hidden="true">←</span> 목록으로</button></div>` : dateLine}
-      <h2 ${lesson ? 'lang="en"' : ''} ${isHistory ? 'tabindex="-1"' : ''}>${lesson ? escape(lesson.topic) : '아직 준비된 자료가 없어요'}</h2>
+      <h2 ${lesson ? 'lang="en"' : ''} ${isHistory ? 'tabindex="-1"' : ''}>${lesson ? escape(lesson.topic) : missingTitle}</h2>
       ${lesson ? `<h3>${escape(lesson.topicKo)}</h3>
         ${lessonBroadcast(date, {showListenCount: isHistory, allowManualLink: mode === 'review'})}
         <div class="review-actions daily-actions">
@@ -254,7 +256,7 @@
           <button class="btn lesson-outline daily-copy" type="button" id="copyExpressions">표현 5개와 뜻 복사하기</button>
           ${isHistory ? `<button class="btn lesson-outline solo-action" type="button" id="historyLessonRedraw" ${window.PE_SYNC?.ready && randomLessonDates(historyDetailPool).some(candidate => candidate !== date) ? '' : 'disabled'}>다시 뽑기</button>` : ''}
         </div>` : isReview && isSundayToday ? '<p class="lesson-desc">일요일에는 새 수업이 없어요.</p><button class="btn weekly-cta" id="weeklyReviewButton">지난 수업 보기</button>'
-          : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
+          : sundayPreview ? '' : `<p class="lesson-desc">${modeLabel} 자료가 아직 올라오지 않았어요.</p>`}
     </section>`;
   }
 

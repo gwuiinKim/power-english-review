@@ -10,12 +10,24 @@ const messageLimit = 3900;
 const copyTextLimit = 256;
 const validText = x => typeof x === 'string' && Boolean(x.trim());
 const lessonDatePattern = /^20\d{2}-\d{2}-\d{2}$/;
-const shortLessonDatePattern = /^\d{2}\.\d{2}\.\d{2}$/;
+const shortLessonDatePattern = /^(\d{2})\.(\d{1,2})\.(\d{1,2})$/;
 
 function validLessonDate(date) {
   if (!lessonDatePattern.test(date)) return false;
   const timestamp = Date.parse(`${date}T00:00:00Z`);
   return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === date;
+}
+
+function parseLessonDate(input) {
+  const shortDate = shortLessonDatePattern.exec(input);
+  if (!shortDate) return input;
+  const [, year, month, day] = shortDate;
+  return `20${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+}
+
+function displayLessonDate(date) {
+  const [year, month, day] = date.split('-');
+  return `${year.slice(-2)}.${Number(month)}.${Number(day)}`;
 }
 
 function isOwnerChat(env, from, chat) {
@@ -114,9 +126,8 @@ function expressionSummary(heading, fields) {
 }
 
 function dailyText(date, fields, preview = false) {
-  const [, month, day] = date.split('-');
   const label = preview ? '내일 예습 · 표현 5개' : '오늘의 표현 5개';
-  return expressionSummary(`${Number(month)}월 ${Number(day)}일 · ${label}`, fields);
+  return expressionSummary(`${displayLessonDate(date)} · ${label}`, fields);
 }
 
 function expressionSections(detail, number) {
@@ -149,7 +160,7 @@ function expressionButton(date, number, label) {
 }
 
 function detailButtons(date, fields) {
-  const text = expressionSummary(`${date} · 표현 5개`, fields);
+  const text = expressionSummary(`${displayLessonDate(date)} · 표현 5개`, fields);
   const copy = text.length <= copyTextLimit ? {copy_text: {text}} : {callback_data: `copy:${date}`};
   const today = seoulDate.format(new Date());
   const tab = date < today ? 'history' : date > today ? 'preview' : 'review';
@@ -167,11 +178,12 @@ function detailButtons(date, fields) {
 
 async function respondToLessonCommand(env, message) {
   if (!isOwnerChat(env, message?.from, message?.chat) || typeof message.text !== 'string') return;
-  const [command, input = '', ...extra] = message.text.trim().split(/\s+/);
-  if (command !== '/lesson') return;
-  const date = shortLessonDatePattern.test(input) ? `20${input.replaceAll('.', '-')}` : input;
+  const [first, input = '', ...extra] = message.text.trim().split(/\s+/);
+  const hasCommand = first === '/lesson';
+  if (!hasCommand && (input || !shortLessonDatePattern.test(first))) return;
+  const date = parseLessonDate(hasCommand ? input : first);
   if (extra.length || !validLessonDate(date)) {
-    await sendMessage(env, '받을 수업 날짜를 입력해 주세요. 예: /lesson 26.12.31');
+    await sendMessage(env, '받을 수업 날짜를 입력해 주세요. 예: 27.1.2');
     return;
   }
   if (date > tomorrowInSeoul(Date.now())) {
@@ -182,10 +194,10 @@ async function respondToLessonCommand(env, message) {
   try {
     const fields = await readLesson(env, date, ['items']);
     if (!fields) {
-      await sendMessage(env, `${date} 수업 자료가 아직 없어요.`);
+      await sendMessage(env, `${displayLessonDate(date)} 수업 자료가 아직 없어요.`);
       return;
     }
-    await sendMessage(env, expressionSummary(`${date} · 표현 5개`, fields), detailButtons(date, fields));
+    await sendMessage(env, expressionSummary(`${displayLessonDate(date)} · 표현 5개`, fields), detailButtons(date, fields));
   } catch (error) {
     console.error(error.message);
     await sendMessage(env, '수업 자료를 가져오지 못했어요. 잠시 후 같은 명령을 다시 보내 주세요.');
@@ -193,15 +205,13 @@ async function respondToLessonCommand(env, message) {
 }
 
 function lessonReply(date, kind, number, fields) {
-  const [, month, day] = date.split('-');
-  const name = `${Number(month)}월 ${Number(day)}일`;
   if (kind === 'dialog' || kind === 'translation') {
     const english = kind === 'dialog';
     const body = fields?.[english ? 'dialogEn' : 'dialogKo']?.stringValue;
     if (!validText(body)) return null;
     const buttons = [expressionDetailsButton(date)];
     if (english) buttons.unshift({text: '한국어 해석 보기', callback_data: `translation:${date}`});
-    return {sections: [`${name} · ${english ? '대화문' : '한국어 해석'}`, body.trim()], keyboard: [buttons]};
+    return {sections: [`${displayLessonDate(date)} · ${english ? '대화문' : '한국어 해석'}`, body.trim()], keyboard: [buttons]};
   }
   if (kind === 'detail') {
     const details = list(fields, 'details').slice(0, 5);
@@ -247,7 +257,7 @@ async function respondToButton(env, callback) {
       return;
     }
     if (kind === 'copy') {
-      const text = expressionSummary(`${date} · 표현 5개`, fields);
+      const text = expressionSummary(`${displayLessonDate(date)} · 표현 5개`, fields);
       for (const part of messageParts([text])) {
         await sendMessage(env, part, undefined, {silent: true, entities: [{type: 'pre', offset: 0, length: part.length}]});
       }
